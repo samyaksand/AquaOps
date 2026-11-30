@@ -101,27 +101,38 @@ done
 
 # ---------------------------------------------------------------------------
 # 10. Verify backend health endpoint, frontend HTTP, Redis, Kafka, worker.
+#     Only Caddy publishes a host port (see docker-compose.production.yml),
+#     so these checks run inside the frontend container's own network
+#     namespace rather than against a host port that no longer exists.
 # ---------------------------------------------------------------------------
 log "Verifying backend health endpoint"
-curl -fsS http://localhost:8080/api/v1/health >/dev/null \
-  || die "backend health endpoint (via frontend proxy) did not respond"
+compose exec -T frontend wget -qO- http://aquaops-backend:8000/api/v1/health >/dev/null \
+  || die "backend health endpoint did not respond"
 BACKEND_HEALTH="ok"
 
 log "Verifying frontend HTTP availability"
-curl -fsS -o /dev/null http://localhost:8080/ \
+compose exec -T frontend wget -qO- http://127.0.0.1:8080/ >/dev/null \
   || die "frontend did not respond over HTTP"
 FRONTEND_HTTP="ok"
+
+log "Verifying public HTTPS endpoint via Caddy"
+if curl -fsS -o /dev/null "https://aquaops.samyaksand.com/api/v1/health"; then
+  CADDY_HTTPS="ok"
+else
+  CADDY_HTTPS="unreachable (DNS may not have propagated yet, or this is a fresh TLS cert still being issued — check: docker compose -f ${COMPOSE_FILE} logs caddy)"
+  log "WARNING: ${CADDY_HTTPS}"
+fi
 
 log "Verifying Redis health"
 REDIS_STATUS="$(compose ps --format '{{.Name}} {{.Health}}' 2>/dev/null | awk '$1=="aquaops-redis"{print $2}')"
 [[ "${REDIS_STATUS}" == "healthy" ]] || die "Redis is not healthy (status: ${REDIS_STATUS:-unknown})"
 
 log "Verifying Kafka health (if present)"
-# The lightweight production Compose file has no `kafka` service at all
-# (KAFKA_ENABLED=false — see CLAUDE.md "Events & Cache"); only check its
+# This Compose file has no `kafka` service and no `worker` service at all
+# (KAFKA_ENABLED=false — see CLAUDE.md "Events & Cache"); only check Kafka's
 # health when the service is actually defined, so a Kafka-less deploy never
-# fails here. If a `kafka` service has been added back to the Compose file
-# for a fuller deployment, its health is still verified as before.
+# fails here. If `kafka`/`worker` have been added back to the Compose file
+# for a fuller deployment, Kafka's health is still verified as before.
 if compose config --services | grep -qx "kafka"; then
   KAFKA_STATUS="$(compose ps --format '{{.Name}} {{.Health}}' 2>/dev/null | awk '$1=="aquaops-kafka"{print $2}')"
   [[ "${KAFKA_STATUS}" == "healthy" ]] || die "Kafka is not healthy (status: ${KAFKA_STATUS:-unknown})"
@@ -130,9 +141,14 @@ else
   log "Kafka service not present in this Compose file — skipping"
 fi
 
-log "Verifying worker is running"
-WORKER_STATE="$(compose ps --format '{{.Name}} {{.State}}' 2>/dev/null | awk '$1=="aquaops-worker"{print $2}')"
-[[ "${WORKER_STATE}" == "running" ]] || die "worker container is not running (state: ${WORKER_STATE:-unknown}) — check: docker compose -f ${COMPOSE_FILE} logs worker"
+if compose config --services | grep -qx "worker"; then
+  log "Verifying worker is running"
+  WORKER_STATE="$(compose ps --format '{{.Name}} {{.State}}' 2>/dev/null | awk '$1=="aquaops-worker"{print $2}')"
+  [[ "${WORKER_STATE}" == "running" ]] || die "worker container is not running (state: ${WORKER_STATE:-unknown}) — check: docker compose -f ${COMPOSE_FILE} logs worker"
+else
+  WORKER_STATE="not deployed (relays Kafka only — unneeded with a single backend container)"
+  log "Worker service not present in this Compose file — skipping"
+fi
 
 # ---------------------------------------------------------------------------
 # 11. Deployment summary.
@@ -141,6 +157,7 @@ log "Deployment summary"
 cat <<SUMMARY
   Backend health   : ${BACKEND_HEALTH}
   Frontend HTTP    : ${FRONTEND_HTTP}
+  Caddy (HTTPS)    : ${CADDY_HTTPS}
   Redis            : ${REDIS_STATUS}
   Kafka            : ${KAFKA_STATUS}
   Worker           : ${WORKER_STATE}

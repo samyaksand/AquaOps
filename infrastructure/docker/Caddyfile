@@ -1,0 +1,19 @@
+# AquaOps — Caddy reverse proxy (production).
+#
+# Caddy is the ONLY service that publishes ports on the host (80/443). It
+# terminates TLS automatically via Let's Encrypt for the domain below, then
+# forwards everything — including the /api/v1/ws WebSocket upgrade — to the
+# frontend container (nginx + static SPA + its own /api/ reverse proxy to
+# the backend). Nothing else in this Compose file is reachable from outside
+# the Docker network.
+#
+# Cloudflare note: if this domain is proxied through Cloudflare (orange
+# cloud), Cloudflare must have WebSockets enabled (on by default, but worth
+# checking under Network settings) and SSL/TLS mode set to "Full (strict)" —
+# not "Flexible" — since Caddy presents a real certificate here and
+# "Flexible" would otherwise redirect-loop or serve plain HTTP to Caddy
+# while telling the browser it's HTTPS.
+
+aquaops.samyaksand.com {
+	reverse_proxy frontend:8080
+}

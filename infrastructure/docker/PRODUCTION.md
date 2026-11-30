@@ -1,8 +1,129 @@
 # AquaOps — Production Docker Compose
 
-Runs on a single small VPS (sized for 2 vCPU / 4 GB RAM): `frontend`, `backend`,
-`worker`, `redis`, `kafka`. **PostgreSQL/PostGIS is not run here — Supabase is
-the production database.**
+Runs on a single small VPS (sized for a **2 GB RAM** instance): `caddy`,
+`frontend`, `backend`, `redis`. **PostgreSQL/PostGIS is not run here —
+Supabase is the production database.** Kafka and the event worker are not
+deployed here either — see "Kafka and the worker are not deployed here"
+below.
+
+## 0. VPS setup (one-time, before the first deploy)
+
+This section assumes a fresh Ubuntu 24.04 VPS (e.g. from AIC Cloud) with only
+root/initial access. Do this once per VPS.
+
+### 0.1 Create a non-root user
+
+```bash
+adduser deploy
+usermod -aG sudo deploy
+# Copy your SSH public key so you can log in as `deploy` directly, then:
+su - deploy
+```
+
+Do the rest of this section, and every later deploy, as `deploy` — not root.
+
+### 0.2 Firewall (ufw)
+
+Only SSH, HTTP, and HTTPS need to be reachable from the internet — every
+other service in this Compose file is internal-only (see "Only Caddy
+publishes ports" below).
+
+```bash
+sudo ufw allow 22/tcp
+sudo ufw allow 80/tcp
+sudo ufw allow 443/tcp
+sudo ufw enable
+sudo ufw status
+```
+
+### 0.3 Install Docker
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker deploy
+# Log out and back in (or `newgrp docker`) so the group membership takes effect
+docker --version
+docker compose version
+```
+
+### 0.4 Add swap
+
+A 2 GB VPS has little headroom once Docker, the OS, and this stack's own
+container memory limits are all accounted for — `docker compose build`
+(especially compiling/installing the backend's scientific Python
+dependencies: numpy, scipy, pandas) and simultaneous container startup can
+both briefly spike above physical RAM. A swap file absorbs that without the
+OOM killer taking down a container mid-deploy.
+
+```bash
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+free -h   # confirm swap is active
+```
+
+### 0.5 Get the code onto the server
+
+```bash
+git clone https://github.com/samyaksand/AquaOps.git
+cd AquaOps
+```
+
+(Or `scp`/rsync the repository if it isn't on GitHub.)
+
+### 0.6 Point DNS at the VPS
+
+Create an **A record** for `aquaops.samyaksand.com` pointing at the VPS's
+public IP. If the record is proxied through Cloudflare (orange cloud),
+confirm two settings before the first deploy:
+
+- **SSL/TLS encryption mode: "Full (strict)"** — not "Flexible". Caddy (see
+  below) presents a real Let's Encrypt certificate to Cloudflare; "Flexible"
+  would otherwise talk plain HTTP to the origin while telling browsers the
+  connection is HTTPS, which breaks WebSocket upgrades and mixed-content
+  behavior.
+- **WebSockets: on** (Network settings — on by default, but worth
+  confirming). `/api/v1/ws` will not work through Cloudflare without it.
+
+DNS propagation can take a few minutes; Caddy will retry its certificate
+request automatically, so there's no need to wait before starting the stack.
+
+### 0.7 Create `backend/.env.production`
+
+```bash
+cp backend/.env.production.example backend/.env.production
+# then edit backend/.env.production and fill in the real Supabase DATABASE_URL
+```
+
+See §1 below for what each field means. Never commit this file — it's
+gitignored.
+
+### 0.8 Daily Supabase keep-alive ping
+
+Supabase's free tier pauses a project after about a week of no database
+activity, which this app would otherwise never trigger on its own at low
+traffic (it only queries Supabase when a request actually needs the
+network state). A lightweight daily cron job prevents that by making one
+trivial query through the backend's own `/api/v1/network` endpoint (an
+existing route, not a new one), which reaches the database like any other
+request:
+
+```bash
+crontab -e
+```
+
+Add:
+
+```
+0 6 * * * curl -fsS https://aquaops.samyaksand.com/api/v1/network >/dev/null 2>&1
+```
+
+This runs once a day at 06:00 server time. It's a plain read against the
+already-seeded network, so it has no side effects — if the project is on a
+paid tier (or Supabase changes this pause policy), this cron job is
+harmless to leave in place.
 
 ## 1. Required environment variables
 
@@ -16,10 +137,10 @@ Create `backend/.env.production` (not committed) from
 | `DEBUG` | `false` |
 | `DATABASE_URL` | Supabase connection string, `postgresql+asyncpg://...` |
 | `DATABASE_ECHO` | `false` |
-| `CORS_ORIGINS` | Your public domain, e.g. `["https://aquaops.example.com"]` — only matters if the frontend is ever split to a different origin than the backend; the default same-origin setup below never hits CORS |
+| `CORS_ORIGINS` | `["https://aquaops.samyaksand.com"]` — only matters if the frontend is ever split to a different origin than the backend; the default same-origin setup below never hits CORS |
 | `REDIS_URL` | `redis://redis:6379/0` (the `redis` service on this same Compose network) |
-| `KAFKA_BOOTSTRAP_SERVERS` | `kafka:19092` (the `kafka` service on this same Compose network) |
-| `KAFKA_ENABLED` | `true` |
+| `KAFKA_BOOTSTRAP_SERVERS` | Unused while `KAFKA_ENABLED=false` (default) — see "Kafka and the worker are not deployed here" below |
+| `KAFKA_ENABLED` | `false` |
 
 Frontend variables are **optional build args**, not runtime env vars (Vite
 inlines them at build time) — see `frontend/.env.production.example`. Leave
@@ -65,8 +186,8 @@ docker compose -f docker-compose.production.yml exec -T backend alembic upgrade 
 
 (No `--env-file` flag is needed for `docker compose` itself unless you are
 also overriding `VITE_API_BASE_URL`/`VITE_WS_BASE_URL` as shell variables at
-build time — the backend/worker containers already read
-`backend/.env.production` directly via `env_file:` in the compose file.)
+build time — the backend container already reads `backend/.env.production`
+directly via `env_file:` in the compose file.)
 
 ## 3. Stop production
 
@@ -90,16 +211,24 @@ docker compose -f docker-compose.production.yml logs -f backend    # one service
 every deployment and prints a summary. To check independently at any time:
 
 ```bash
-docker compose -f docker-compose.production.yml ps        # health/state column
-curl http://localhost:8080/                                # frontend
-curl http://localhost:8080/api/v1/health                   # backend, via the frontend proxy
+docker compose -f docker-compose.production.yml ps          # health/state column
+curl https://aquaops.samyaksand.com/                         # frontend, via Caddy + DNS
+curl https://aquaops.samyaksand.com/api/v1/health             # backend, via Caddy + frontend proxy
 ```
 
-Four of the five services define a `healthcheck`; `docker compose ps` shows
-`healthy`/`unhealthy` once each has passed its `start_period`. The worker has
-no HTTP surface to probe (see `infrastructure/kubernetes/worker.yaml`), so
-its liveness is its container `State` (`running`) plus `restart:
-unless-stopped`.
+Only Caddy publishes a port to the host (see "Only Caddy publishes ports"
+below), so there is no `localhost:8080` to curl directly from outside the
+VM — the two checks above go through the real public domain and TLS. From
+inside the VM, the same checks work against the internal network too:
+
+```bash
+docker compose -f docker-compose.production.yml exec frontend wget -qO- http://127.0.0.1:8080/
+docker compose -f docker-compose.production.yml exec frontend wget -qO- http://aquaops-backend:8000/api/v1/health
+```
+
+All four services (`caddy`, `frontend`, `backend`, `redis`) define a
+`healthcheck`; `docker compose ps` shows `healthy`/`unhealthy` once each has
+passed its `start_period`.
 
 Rollback considerations are covered in one place — §8.7, at the end of this
 document.
@@ -108,33 +237,66 @@ document.
 
 | Runs on Supabase | Runs on the VM (this Compose file) |
 |---|---|
-| PostgreSQL + PostGIS (the only persistent store) | frontend (nginx + static SPA) |
+| PostgreSQL + PostGIS (the only persistent store) | caddy (TLS termination, reverse proxy, the only published port) |
+| | frontend (nginx + static SPA) |
 | | backend (FastAPI, stateless) |
-| | worker (Kafka → Redis relay, stateless) |
 | | redis (short-TTL cache + pub/sub fanout — not persisted) |
-| | kafka (event transport — not persisted) |
 
-Redis and Kafka stay on the VM rather than moving to managed services: the
-backend already treats both as best-effort infrastructure (a broker/cache
-fault degrades to "no live relay", never a failed request — see
-`CLAUDE.md`, "Events & Cache"), so there is no data-loss risk in running them
-as plain, unpersisted containers here.
+Redis stays on the VM rather than moving to a managed service: the backend
+already treats it as best-effort infrastructure (a cache fault degrades to
+"no live relay", never a failed request — see `CLAUDE.md`, "Events &
+Cache"), so there is no data-loss risk in running it as a plain, unpersisted
+container here.
 
-## 7. Cloudflare / domain assumptions
+### Kafka and the worker are not deployed here
 
-- One public domain, `aquaops.samyaksand.com`, proxied through Cloudflare,
-  with its DNS A record pointed at the VM's current IP. The record targets
-  the VM's `frontend` container on port `8080` (the only port this Compose
-  file publishes to the host).
-- `frontend`/nginx is the single origin: it serves the built SPA and
-  reverse-proxies `/api/` — including the `/api/v1/ws` WebSocket upgrade —
-  to the `backend` container on the internal Compose network
+`app/events/` (Kafka transport) and `app/worker.py` (the standalone
+Kafka → Redis relay process) exist fully in the codebase and still run in
+local dev (`docker-compose.yml`) and the Kubernetes/Helm path, but neither
+is deployed on this single-VPS Compose file, and `KAFKA_ENABLED=false` by
+default in `.env.production.example`.
+
+This is safe because of **what the worker actually does**: it relays
+Kafka-published events into Redis pub/sub so that a WebSocket client
+connected to one backend **process** still sees a result computed by a
+**different** backend process (e.g. another replica, or an HTTP request
+handled by a different worker). With exactly one `backend` container here,
+there is only one process — a command sent over `/api/v1/ws` is broadcast
+directly, in-process, to every connected client by
+`app/realtime/handlers.py` the moment the result is computed, with no Kafka
+or Redis relay involved at all. Live updates work identically with Kafka off.
+
+To restore the full event-relay pipeline later (e.g. if this ever scales to
+multiple backend replicas), add the `kafka` service back to
+`docker-compose.production.yml` (copy it from `docker-compose.yml`), add a
+`worker` service (same image as `backend`, `command: ["python", "-m",
+"app.worker"]`), add both to `backend`'s `depends_on`, and set
+`KAFKA_ENABLED=true` in `backend/.env.production`.
+
+## 7. Caddy, Cloudflare, and domain assumptions
+
+- One public domain, `aquaops.samyaksand.com`. **Only the `caddy` service
+  publishes ports to the host** (80 and 443) — `frontend`, `backend`, and
+  `redis` are reachable only on the internal `aquaops` Docker network, never
+  from outside the VM. See `infrastructure/docker/Caddyfile`.
+- Caddy terminates TLS automatically (Let's Encrypt, via its built-in ACME
+  client — no certificate setup needed) and reverse-proxies everything to
+  `frontend:8080`, which in turn reverse-proxies `/api/` — including the
+  `/api/v1/ws` WebSocket upgrade — to `backend` on the same internal network
   (`frontend/nginx.conf`, unchanged from the existing dev/Kubernetes setup).
-  Cloudflare therefore only ever needs to proxy one origin/port; it does not
-  need to know about `backend`, `redis`, or `kafka` individually.
-- TLS terminates at Cloudflare; the VM only needs to serve plain HTTP on
-  `8080` behind it (add a TLS-terminating proxy in front of nginx instead if
-  Cloudflare is not used).
+- **If this domain is proxied through Cloudflare** (orange cloud), two
+  settings matter before the first deploy:
+  - **SSL/TLS encryption mode: "Full (strict)"** — not "Flexible". Caddy
+    presents a real certificate to Cloudflare, so "Full (strict)" is both
+    correct and more secure; "Flexible" talks plain HTTP between Cloudflare
+    and the origin while telling browsers the connection is HTTPS, which
+    breaks WebSocket upgrades.
+  - **WebSockets: on** under Network settings (on by default, but worth
+    confirming) — `/api/v1/ws` will not work through Cloudflare otherwise.
+- The backend runs `uvicorn ... --proxy-headers`, so it trusts
+  `X-Forwarded-For`/`X-Forwarded-Proto` from the proxy chain in front of it
+  (Caddy, and Cloudflare before that) and sees the real client IP rather
+  than the proxy's own address.
 
 ## 8. Backup and recovery
 
@@ -145,8 +307,8 @@ as plain, unpersisted containers here.
 | PostgreSQL + PostGIS (the network, allocations persisted to it, everything `app/db/seed.py` creates) | Supabase | **No** — the VM never holds this database; see §8.1 |
 | Application/infrastructure code | Git (GitHub or wherever `origin` is hosted) | No — `git clone` recovers it in full |
 | `backend/.env.production` (real production secrets) | Wherever it is stored outside the repo (see §8.3) — **not** this VM alone, **not** Git | **Yes, if it has no copy elsewhere** — see §8.3 |
-| Redis cache, Kafka topics (this VM's containers) | Only on the VM, unpersisted | Yes — but see §8.1: this is short-TTL/relay data the backend already treats as best-effort, never authoritative, so its loss is not a data-loss event. The practical effect of a restart mid-operation is narrower than "data loss" implies: it can drop a live WebSocket broadcast to already-connected clients for whichever allocation/scenario result was in flight through the Kafka→Redis relay at that moment — the allocation itself and its direct HTTP/WebSocket response to the client that requested it are computed synchronously and are never affected. |
-| Docker named volumes on this VM | — | N/A — this production Compose file defines **no** named volumes; nothing here is a database backup |
+| Redis cache (this VM's container) | Only on the VM, unpersisted | Yes — but see §8.1: this is short-TTL cache data the backend already treats as best-effort, never authoritative, so its loss is not a data-loss event. A restart simply means the cache repopulates on the next request; allocation/scenario results themselves are computed synchronously and returned directly to the requesting client regardless of Redis's state. |
+| Caddy's TLS certificate/ACME state (`caddy_data`/`caddy_config` volumes) | Only on the VM | No real loss — Caddy re-requests a certificate from Let's Encrypt automatically on next start if these volumes are gone; the only effect is one extra ACME round-trip (seconds) before HTTPS is available again. Let's Encrypt rate limits make this fine to lose occasionally but not worth triggering on every deploy, which is why these are named volumes rather than ephemeral container storage. |
 
 ### 8.1 Database — Supabase, not the VM
 
@@ -158,7 +320,7 @@ policy — none is configured or verified from this codebase; check Supabase's
 own project settings/dashboard for whatever backup policy is actually
 enabled there.
 
-### 8.2 Application recovery — if the OVH VM is lost
+### 8.2 Application recovery — if the VPS is lost
 
 1. Provision a replacement VM (any machine capable of running Docker).
 2. Install Docker and Git on it.
@@ -207,23 +369,24 @@ assume or record a specific IP, since it changes with every replacement.
 After any recovery (VM replacement, redeploy, or rollback), confirm:
 
 - [ ] VM is reachable (SSH / network access works)
-- [ ] `docker compose -f docker-compose.production.yml ps` shows all five
-      services, with `backend`/`redis`/`kafka`/`frontend` `healthy` and
-      `worker` `running`
+- [ ] `docker compose -f docker-compose.production.yml ps` shows all four
+      services (`caddy`/`frontend`/`backend`/`redis`) `healthy`
 - [ ] Backend can reach Supabase (migrations applied without a connection
       error — `scripts/deploy-production.sh` already fails loudly here)
 - [ ] Migrations are at `head` (`alembic current` matches `alembic heads`
       inside the `backend` container)
-- [ ] `curl http://localhost:8080/api/v1/health` returns `{"status":"ok"}`
-- [ ] Frontend loads over HTTP (`curl -I http://localhost:8080/` → `200`)
+- [ ] `curl https://aquaops.samyaksand.com/api/v1/health` returns `{"status":"ok"}`
+- [ ] Frontend loads over HTTPS (`curl -I https://aquaops.samyaksand.com/` → `200`)
 - [ ] WebSocket connects — open the app in a browser and confirm the header
       shows "Live updates: Live", not "offline"/"connecting"
-- [ ] Worker logs show it joined its Kafka consumer group without crash-looping
-      (`docker compose -f docker-compose.production.yml logs worker`)
+- [ ] Caddy obtained a valid TLS certificate (`docker compose -f
+      docker-compose.production.yml logs caddy` shows a successful ACME
+      issuance, and the browser shows a valid padlock, not a warning)
 - [ ] Cloudflare DNS A record for `aquaops.samyaksand.com` points at the
-      (replacement) VM's current IP
+      (replacement) VM's current IP, and (if proxied through Cloudflare)
+      SSL/TLS mode is still "Full (strict)" with WebSockets on (§7)
 - [ ] Demo Mode runs end-to-end in the browser (Launch Demo → Run Allocation
-      → Scenario → Apply → Reallocate → Decision Analysis) against the real
+      → Scenario → Reallocate → Decision Analysis) against the real
       recovered backend
 
 ### 8.7 Rollback principle

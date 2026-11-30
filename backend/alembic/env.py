@@ -13,7 +13,15 @@ from app.models import Base
 # access to the values within the .ini file in use.
 config = context.config
 
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# set_main_option stores the value via ConfigParser, which treats any `%` as
+# its own interpolation syntax (e.g. a percent-encoded password character
+# like `%23` for `#`) and raises before a connection is ever attempted.
+# Doubling `%` here escapes it for ConfigParser only — the URL stored and
+# later read back via config.get_main_option is unaffected, since
+# ConfigParser un-escapes `%%` back to a single `%` on retrieval.
+config.set_main_option(
+    "sqlalchemy.url", get_settings().database_url.replace("%", "%%")
+)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
@@ -88,8 +96,16 @@ async def run_async_migrations() -> None:
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
         # PostGIS images put tiger/topology on the search_path; restricting to
-        # public keeps their tables out of autogenerate diffs.
-        connect_args={"server_settings": {"search_path": "public"}},
+        # public (plus extensions — see below) keeps their tables out of
+        # autogenerate diffs. `extensions` is included because Supabase
+        # installs PostGIS there rather than in public, so the geography/
+        # geometry types this migration's DDL references (e.g. network_node's
+        # `location geography(POINT,4326)` column) aren't resolvable without
+        # it; `include_object` above already excludes PostGIS's own tables
+        # (spatial_ref_sys, etc.) from autogenerate regardless of what's on
+        # the search_path, so this doesn't reintroduce the diff noise the
+        # narrower search_path was meant to avoid.
+        connect_args={"server_settings": {"search_path": "public,extensions"}},
     )
 
     async with connectable.connect() as connection:
