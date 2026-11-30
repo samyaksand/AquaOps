@@ -1,5 +1,5 @@
 # Static SPA served by nginx, which also reverse-proxies /api (including
-# WebSocket upgrades) to the backend Service — see frontend/nginx.conf.
+# WebSocket upgrades) to the backend Service - see frontend/nginx.conf.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

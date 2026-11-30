@@ -84,7 +84,7 @@ export interface MapModel {
   hasAllocation: boolean
   /**
    * Tankers are mobile and carry no pipeline connection. A tether just
-   * anchors each one to its nearest node so it doesn't read as orphaned —
+   * anchors each one to its nearest node so it doesn't read as orphaned:
    * it is not a real pipeline and never implies a routed allocation.
    */
   tankerTethers: TankerTether[]
@@ -268,7 +268,7 @@ export function buildMapModel(
 
   // Tankers are mobile and never appear as pipeline endpoints, so each one
   // is tethered to whichever node sits physically closest to it. This is a
-  // presentation anchor only — it is not a routed allocation path.
+  // presentation anchor only - it is not a routed allocation path.
   const nonTankerEntities = entities.filter((entity) => entity.kind !== 'tanker')
   const tankerTethers: TankerTether[] = []
   for (const tanker of network.tankers) {

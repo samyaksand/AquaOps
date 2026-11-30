@@ -1,41 +1,20 @@
-# AquaOps — production Docker Compose (lightweight deploy, sized for a 2 GB VPS).
+# AquaOps - production Docker Compose, sized for a 2 GB VPS.
 #
-# Runs on a single small VPS. PostgreSQL/PostGIS is NOT run here — Supabase
-# is the production database, reached over DATABASE_URL like any other
-# Postgres. Redis still runs on the VM: it is best-effort infrastructure the
-# backend already degrades without (see backend/app/core/config.py /
-# CLAUDE.md "Events & Cache"), so there is no managed-service dependency to
-# introduce for it.
+# PostgreSQL/PostGIS is NOT run here: Supabase is the production database
+# (DATABASE_URL). Kafka and the event worker are also not started here; with
+# a single backend container, WebSocket results broadcast in-process (see
+# app/realtime/handlers.py), so neither is needed. Both stay implemented in
+# the codebase and still run in local dev and the Kubernetes/Helm path - set
+# KAFKA_ENABLED=true and add the kafka/worker services back to restore that
+# pipeline here.
 #
-# Kafka and the event worker are NOT started here. The worker
-# (`python -m app.worker`) exists only to relay Kafka events into Redis
-# pub/sub for cross-PROCESS WebSocket fanout (multiple backend replicas) —
-# with a single backend container, a WebSocket command's result is broadcast
-# directly, in-process, to every connected client (see
-# app/realtime/handlers.py), so neither Kafka nor the worker is needed for
-# live updates to work here. Both stay fully implemented and unremoved in
-# the codebase (app/events/, app/worker.py) and still run in local dev
-# (infrastructure/docker/docker-compose.yml) and the Kubernetes/Helm path.
-# Pair this with KAFKA_ENABLED=false in backend/.env.production: the backend
-# already treats Kafka as best-effort (it degrades to "no live relay"
-# instead of failing a request — see CLAUDE.md "Events & Cache"). To restore
-# the full event-relay pipeline on this same Compose file, add the `kafka`
-# service back (see docker-compose.yml for a working definition), add a
-# `worker` service back (command: ["python", "-m", "app.worker"], same image
-# as `backend`), add both to `backend`'s `depends_on`, and set
-# KAFKA_ENABLED=true.
+# Credentials/URLs come from backend/.env.production (see
+# infrastructure/docker/PRODUCTION.md), not hardcoded here.
 #
-# All credentials/URLs come from an external env file passed with --env-file
-# (see infrastructure/docker/PRODUCTION.md) — nothing here is hardcoded.
-#
-# Caddy is the only service that publishes a port on the host (80) — see
-# Caddyfile. AIC Cloud's own edge proxy terminates HTTPS and forwards plain
-# HTTP here, so Caddy does not manage TLS; it reverse-proxies everything,
-# including the /api/v1/ws WebSocket upgrade, to `frontend`, which in turn
-# reverse-proxies /api/ to `backend` (frontend/nginx.conf, unchanged from
-# the existing dev Compose/Kubernetes setup). Backend, frontend, and Redis
-# are reachable only
-# on the internal `aquaops` network — never published to the host.
+# Caddy is the only service with a published host port (80). AIC Cloud's
+# edge proxy terminates HTTPS and forwards plain HTTP here, so Caddy does
+# not manage TLS; it reverse-proxies to `frontend`, which reverse-proxies
+# /api/ to `backend`. Backend, frontend, and Redis stay internal-only.
 
 services:
   redis:
@@ -62,10 +41,8 @@ services:
     image: aquaops-backend:production
     container_name: aquaops-backend
     restart: unless-stopped
-    # --proxy-headers: trust X-Forwarded-For/-Proto from the reverse proxy
-    # chain in front of this container (Caddy, and Cloudflare before it) so
-    # the backend sees the real client IP instead of the proxy's own address
-    # (e.g. in access logs, rate limiting, or anything else keyed on it).
+    # --proxy-headers: trust X-Forwarded-For/-Proto from Caddy so the
+    # backend sees the real client IP, not the proxy's address.
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
     env_file:
       - ../../backend/.env.production
@@ -91,18 +68,13 @@ services:
       context: ../../frontend
       dockerfile: Dockerfile
       args:
-        # Both are optional — left unset, the SPA calls relative /api paths
-        # and nginx below reverse-proxies them to the backend container on
-        # this same origin, which is the default and recommended setup
-        # behind a single Cloudflare-fronted domain. Set only if the
-        # frontend and backend are ever split across different origins.
+        # Optional: only needed if frontend/backend are split across origins.
         VITE_API_BASE_URL: "${VITE_API_BASE_URL:-}"
         VITE_WS_BASE_URL: "${VITE_WS_BASE_URL:-}"
     image: aquaops-frontend:production
     container_name: aquaops-frontend
     restart: unless-stopped
-    # No `ports:` — only Caddy is published to the host. Reached internally
-    # at frontend:8080 via the `aquaops` network.
+    # No ports: - only Caddy is published to the host.
     depends_on:
       backend:
         condition: service_healthy
@@ -124,14 +96,10 @@ services:
     image: caddy:2-alpine
     container_name: aquaops-caddy
     restart: unless-stopped
-    # Only :80 — AIC Cloud's own edge proxy terminates HTTPS and forwards
-    # plain HTTP here (see Caddyfile); there is no cert for Caddy to serve
-    # on :443 in this deployment.
+    # Only :80 - AIC Cloud's edge proxy terminates HTTPS and forwards plain
+    # HTTP here (see Caddyfile).
     ports:
       - "80:80"
-    # No caddy_data/caddy_config volumes: with auto_https off (see
-    # Caddyfile), Caddy never does ACME/TLS, so it has no certificate state
-    # to persist across restarts.
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
     depends_on:

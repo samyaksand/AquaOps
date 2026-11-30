@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 /** Demo Mode's own step cursor. Everything the demo *does* (allocate, apply
  * a scenario, reallocate, switch strategy) goes through the existing
- * stores/hooks — this only tracks which step of the guided walkthrough is
+ * stores/hooks - this only tracks which step of the guided walkthrough is
  * showing, never a parallel copy of allocation/scenario state. */
 interface DemoState {
   active: boolean

@@ -19,24 +19,13 @@ import { useRealtime } from '@/hooks/useRealtime'
 import { useAppStore } from '@/store/useAppStore'
 
 /**
- * The dashboard frame: fixed sidebar and header, a scrollable workspace that
- * splits into map plus a decision panel, and a metrics strip pinned below.
+ * The dashboard frame: sidebar, header, map workspace, and metrics strip.
  *
- * The map is the primary workspace and always keeps its full box on Network/
- * Strategies: the controls panel (demand priorities / strategy) is an
- * absolutely-positioned overlay drawer on top of the map, never a flex
- * sibling, so opening it never shrinks or re-fits the network. It opens via
- * a small floating button and closes via its own button or a click on the
- * dimmed backdrop.
- *
- * The Scenarios nav view and the Decision Analysis nav view both replace the
- * map/panel split entirely with a full-width page — Scenario Lab makes
- * scenario exploration (choose → configure → impact → compare → Pareto) the
- * primary workspace rather than a small drawer, and Decision Analysis makes
- * the Pareto chart the strongest surface in the app. "Inspect on Map" from
- * there sets `inspectedAllocation` and switches to Network, which shows that
- * exact allocation on the map with a visible "Inspecting: <candidate>" badge
- * until cleared.
+ * On Network/Strategies, the controls panel is an absolutely-positioned
+ * overlay drawer over the map (never a flex sibling), so opening it never
+ * shrinks or re-fits the network. Scenarios and Decision Analysis instead
+ * replace the map/panel split with a full-width page each. "Inspect on Map"
+ * from Decision Analysis sets `inspectedAllocation` and switches to Network.
  */
 export function AppShell() {
   const { network, error, loading, refresh } = useNetwork()
@@ -61,10 +50,8 @@ export function AppShell() {
   const inDecisionView = view === 'decision'
   const inStrategiesView = view === 'strategies'
 
-  // Strategies otherwise renders identically to Network at rest (same map,
-  // same shell) — open the Controls panel automatically on arrival so the
-  // two destinations are visibly different without duplicating the layout,
-  // and close it again on the way out so Network isn't left with it open.
+  // Auto-open the Controls panel so Strategies looks distinct from
+  // Network at rest, and close it again on the way out.
   useEffect(() => {
     if (inStrategiesView && sidePanelCollapsed) toggleSidePanel()
     if (!inStrategiesView && view === 'network' && !sidePanelCollapsed) toggleSidePanel()
@@ -160,21 +147,13 @@ export function AppShell() {
           onRefresh={() => void refresh()}
           realtimeStatus={realtimeStatus}
         />
-        {/* No `overflow-y-auto` here: a scrollable flex container lets its
-            flex-growing children fall back to their content/min size
-            instead of actually filling it — exactly what was starving the
-            map box of height whenever MetricsBar's natural content made the
-            total taller than the viewport. MetricsBar now caps and scrolls
-            itself (see its own component); the map keeps the real
-            remaining space, which is the one CLAUDE.md says must always
-            get its full layout box. */}
-        {/* `relative` lives here, not on the inner map-box wrapper: the
-            Controls panel is `absolute … h-full` against whichever ancestor
-            is `relative`, so anchoring it to this full-height `<main>`
-            instead of the (often much shorter, once MetricsBar's own
-            natural height is accounted for) map box gives the panel real
-            room to render its own content without being clipped to
-            whatever's left over for the map specifically. */}
+        {/* No overflow-y-auto: a scrollable flex container lets its
+            flex-growing children fall back to content/min size instead of
+            filling it, starving the map box of height. MetricsBar caps and
+            scrolls itself instead. */}
+        {/* `relative` lives on this <main>, not the inner map-box wrapper,
+            so the Controls panel's `absolute h-full` anchors to the full
+            height rather than being clipped to the (often shorter) map box. */}
         <main className="relative flex min-h-0 flex-1 flex-col gap-3 p-3">
           {showingInspected ? (
             <InspectedBanner
@@ -192,9 +171,8 @@ export function AppShell() {
             />
           </div>
 
-          {/* The controls panel is an overlay, never a layout sibling —
-              opening it must not shrink the map's own box (see CLAUDE.md,
-              Network Map: controls overlay the map). */}
+          {/* Overlay, never a layout sibling: opening it must not shrink
+              the map's own box. */}
           {!sidePanelCollapsed ? (
             <button
               type="button"

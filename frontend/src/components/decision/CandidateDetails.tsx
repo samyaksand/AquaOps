@@ -18,7 +18,7 @@ interface CandidateDetailsProps {
   candidate: Candidate
   /** The current allocation's objective scores, computed server-side by the
    * same `score_objectives` the candidates are scored with (see
-   * `/decision/score`) — never re-derived client-side. */
+   * `/decision/score`) - never re-derived client-side. */
   baseline: ObjectiveScores | null
   onInspectOnMap: () => void
 }

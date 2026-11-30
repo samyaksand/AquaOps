@@ -18,7 +18,7 @@ interface OverviewViewProps {
  * The map is the hero: it gets first claim on the viewport as a true
  * `flex-1` region, with only a thin action bar above it. Secondary context
  * (what needs attention, headline metrics) sits below in a fixed-height
- * block that never competes with the map for space — on a short viewport it
+ * block that never competes with the map for space - on a short viewport it
  * scrolls, the map does not shrink to make room for it. The deeper per-point
  * list lives on Network for anyone who wants it; Overview exists to orient.
  */

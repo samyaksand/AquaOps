@@ -17,7 +17,7 @@ interface ScenarioImpactCardProps {
 const SIGNIFICANCE_THRESHOLD = 0.005 // 0.5% of normal — below this, call it "no meaningful change"
 
 /**
- * The "impact moment" — one strong card, one headline, a handful of metrics.
+ * The "impact moment" - one strong card, one headline, a handful of metrics.
  * Every number is a straight diff of two already-computed `AllocationResult`s,
  * never recomputed or estimated.
  * Numeric values animate between runs via Framer Motion springs so a second
@@ -114,7 +114,7 @@ export function ScenarioImpactCard({
 
 /** One honest sentence: a real volume/coverage delta if there is one, or an
  * explicit "no meaningful change" when the scenario didn't move the
- * allocation — e.g. because the disrupted asset wasn't the network's actual
+ * allocation - e.g. because the disrupted asset wasn't the network's actual
  * bottleneck. Never invents a cause beyond what the two results show. */
 function buildHeadline(
   normal: AllocationResult | null,
@@ -214,7 +214,7 @@ function CompareMetric({
 }
 
 /** Animates a displayed number toward `value` with a spring rather than
- * snapping — purely a presentation transition over an already-computed
+ * snapping - purely a presentation transition over an already-computed
  * number, never an interpolated/fabricated intermediate value held still. */
 function AnimatedNumber({
   value,

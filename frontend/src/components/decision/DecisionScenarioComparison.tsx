@@ -14,14 +14,9 @@ interface DecisionScenarioComparisonProps {
 }
 
 /**
- * How the feasible decision space itself changes after a disruption: not
- * one allocation's numbers, but the frontier's shape — how many candidates
- * remain non-dominated, and where the best achievable value on each
- * objective moved. Collapsed by default: the Pareto chart below is this
- * page's actual centerpiece, and on common laptop window heights this
- * section's own height was enough to push the chart below the fold with
- * nothing visible to tell a viewer there was more below — collapsing it
- * here, not the chart, keeps the chart on-screen.
+ * How the feasible decision space (the Pareto frontier's shape) changes
+ * after a disruption. Collapsed by default so the Pareto chart below, this
+ * page's actual centerpiece, stays on-screen at common window heights.
  */
 export function DecisionScenarioComparison({
   normal,

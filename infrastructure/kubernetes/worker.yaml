@@ -1,6 +1,6 @@
 # Standalone Kafka -> Redis relay (app/worker.py). Same image as the
 # backend, different command; no Service, since nothing addresses it
-# directly — it only consumes from Kafka and writes to Redis.
+# directly - it only consumes from Kafka and writes to Redis.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

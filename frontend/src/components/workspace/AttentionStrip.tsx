@@ -12,7 +12,7 @@ interface AttentionStripProps {
 }
 
 /**
- * "Where does it matter?" — the Overview's second question. Shows only
+ * "Where does it matter?" - the Overview's second question. Shows only
  * what currently needs a decision-maker's attention (unmet critical demand
  * once an allocation has run; otherwise the highest-priority points still
  * waiting for one), collapsed to a few rows by default so it never

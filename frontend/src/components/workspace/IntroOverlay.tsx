@@ -12,13 +12,9 @@ interface IntroOverlayProps {
 }
 
 /**
- * A one-time, dismissible first-visit banner — states the actual stakes
- * (real supply/demand numbers for the loaded network) rather than generic
- * feature bullets, and sits as a thin strip pinned to the top of the map
- * canvas rather than a centered modal, so the network itself is visible
- * underneath immediately instead of being mostly covered on first paint.
- * Dismissal persists (mirroring `useThemeStore`'s localStorage pattern) so
- * it never reappears for a returning visitor.
+ * A one-time, dismissible first-visit banner showing real supply/demand
+ * numbers rather than generic feature bullets, pinned as a thin strip over
+ * the map rather than a centered modal. Dismissal persists to localStorage.
  */
 export function IntroOverlay({ network }: IntroOverlayProps) {
   const [dismissed, setDismissed] = useState(() => {
@@ -34,7 +30,7 @@ export function IntroOverlay({ network }: IntroOverlayProps) {
     try {
       window.localStorage.setItem(STORAGE_KEY, 'true')
     } catch {
-      // Best-effort only — the banner just reappears next visit.
+      // Best-effort only - the banner just reappears next visit.
     }
   }
 

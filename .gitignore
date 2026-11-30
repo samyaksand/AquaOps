@@ -1,53 +1,49 @@
-# OS files
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Node ---
+node_modules/
+dist/
+build/
+
+# --- Env files ---
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# --- Coverage ---
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+
+# --- Logs ---
+*.log
+
+# --- OS files ---
 .DS_Store
 Thumbs.db
 
-# Editor/IDE
+# --- Editor/IDE ---
 .vscode/
 .idea/
 *.swp
 
-# Logs
-*.log
-
-# Environment variables
-.env
-.env.local
-
-# Dependencies
-node_modules/
-venv/
-.venv/
-env/
-__pycache__/
-*.pyc
-*.pyo
-*.egg-info/
-
-# Build output
-dist/
-build/
-*.local
-
-# Python
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-*.egg
-.Python
-
-# Env files
-.env.*.local
-!.env.example
-.env.production
-!.env.production.example
-
-# Misc
+# --- Misc ---
 *.tmp
 *.bak
+*.local
 
-# Ad-hoc local verification screenshots/scripts — never meant to be shared
+# Ad-hoc local verification screenshots/scripts, never meant to be shared
 .shots/
-
-# Project instructions (local only)
-CLAUDE.md

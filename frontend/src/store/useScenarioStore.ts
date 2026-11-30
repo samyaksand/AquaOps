@@ -19,7 +19,7 @@ export interface DraftChange {
 
 let nextRunId = 1
 
-/** A completed scenario run — a snapshot taken right after a successful
+/** A completed scenario run - a snapshot taken right after a successful
  * Reallocate, kept only for this session (in-memory, never persisted) so the
  * Scenario Lab can let a user compare two runs they've already seen. */
 export interface ScenarioRun {
@@ -32,7 +32,7 @@ export interface ScenarioRun {
   createdAt: number
 }
 
-/** How many past runs to keep — recent experiments are what's worth
+/** How many past runs to keep - recent experiments are what's worth
  * comparing; older ones are dropped rather than growing this unbounded. */
 const MAX_HISTORY = 8
 
@@ -53,14 +53,14 @@ interface ScenarioState {
   allocation: AllocationResult | null
 
   /** A snapshot of `drafts` taken at the moment of the last successful
-   * Reallocate — compared against the live `drafts` elsewhere in the UI to
+   * Reallocate - compared against the live `drafts` elsewhere in the UI to
    * tell a viewer when their edits haven't been re-run yet, since
    * `allocation` otherwise silently stays whatever the last Reallocate
    * produced even after the configuration has moved on. Not sent anywhere;
    * purely a UI staleness signal. */
   allocatedDrafts: DraftChange[] | null
 
-  /** Past completed runs this session, newest first — see `ScenarioRun`. */
+  /** Past completed runs this session, newest first - see `ScenarioRun`. */
   history: ScenarioRun[]
 
   setName: (name: string) => void
@@ -83,7 +83,7 @@ interface ScenarioState {
   ) => void
 
   /** Records the current scenario (name, drafts, network, allocation,
-   * summary) as a new history entry — called right after `setAllocated`
+   * summary) as a new history entry - called right after `setAllocated`
    * succeeds, so every completed Reallocate becomes something the user can
    * later pick for comparison. */
   commitRun: () => void

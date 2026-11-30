@@ -100,7 +100,7 @@ export function Sidebar() {
                 type="button"
                 onClick={() => {
                   setView(item.id)
-                  // Below md the sidebar is an overlay drawer — picking a
+                  // Below md the sidebar is an overlay drawer - picking a
                   // destination should close it, same as tapping the backdrop.
                   if (!collapsed && window.innerWidth < 768) toggle()
                 }}

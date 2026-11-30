@@ -112,7 +112,7 @@ RESERVOIRS = [
             # the Bravo branch's combined minimum demand (28,080 m3/day)
             # with headroom left over, so allocation strategies compete over
             # a real remainder pool on this branch instead of all converging
-            # on "nobody's minimum is fully met" — see docs/strategy-differentiation.md.
+            # on "nobody's minimum is fully met" - see docs/strategy-differentiation.md.
             max_withdrawal_m3_per_day=Decimal("68000.000"),
             inflow_m3_per_day=Decimal("12000.000"),
             water_quality=WaterQuality.RAW,
@@ -341,7 +341,7 @@ PIPELINES = [
             name="East Basin to Bravo Trunk",
             # Raised alongside RES-EAST's withdrawal rate (see that reservoir's
             # comment) so the pipeline isn't a tighter bottleneck than the
-            # reservoir it carries — both represent the same degraded-but-not-
+            # reservoir it carries - both represent the same degraded-but-not-
             # catastrophic trunk-line disruption. Derated capacity (x0.5) is
             # 34,000, matching the reservoir's derated yield, comfortably
             # covering the Bravo branch's 28,080 m3/day minimum demand with a

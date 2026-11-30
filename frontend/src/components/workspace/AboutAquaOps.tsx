@@ -36,7 +36,7 @@ const POINTS = [
 ]
 
 /**
- * The persistent "What is AquaOps?" entry point — unlike the one-time
+ * The persistent "What is AquaOps?" entry point - unlike the one-time
  * `IntroOverlay`, this stays reachable from anywhere via a Sidebar trigger,
  * so a returning user (or one who dismissed the first-visit card) can still
  * get oriented. Same honest, compact framing; no new claims.

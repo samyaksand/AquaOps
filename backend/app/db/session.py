@@ -22,14 +22,10 @@ engine: AsyncEngine = create_async_engine(
     settings.database_url,
     echo=settings.database_echo,
     pool_pre_ping=True,
-    # asyncpg uses server-side prepared statements by default, which a
-    # transaction-mode connection pooler (e.g. Supabase's Supavisor/pgbouncer
-    # pooler on port 6543) cannot support across pooled connections — it
-    # surfaces as intermittent "prepared statement does not exist" errors
-    # under concurrent load, not at startup. Disabling the statement cache
-    # is the standard asyncpg fix and is a harmless no-op against a direct
-    # (unpooled) Postgres connection, so this is safe regardless of which
-    # connection string production ends up using.
+    # asyncpg's server-side prepared statements break under a transaction-mode
+    # pooler (e.g. Supabase's Supavisor on port 6543), surfacing as
+    # intermittent "prepared statement does not exist" errors. Disabling the
+    # cache is a harmless no-op against a direct connection.
     connect_args={"statement_cache_size": 0},
 )
 

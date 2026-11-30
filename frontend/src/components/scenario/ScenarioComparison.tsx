@@ -14,7 +14,7 @@ interface ScenarioComparisonProps {
 }
 
 /**
- * "Compare scenarios" — pick two completed runs from this session's history
+ * "Compare scenarios" - pick two completed runs from this session's history
  * and see what's actually different between them. Delivered supply, unmet
  * demand, and coverage come straight from each run's own `AllocationResult`;
  * critical-facility coverage isn't in `AllocationMetrics`, so it's fetched
@@ -25,7 +25,7 @@ export function ScenarioComparison({ history }: ScenarioComparisonProps) {
   const [aId, setAId] = useState<string | null>(null)
   const [bId, setBId] = useState<string | null>(null)
 
-  // Defaults the two pickers to the two most recent runs — but only as long
+  // Defaults the two pickers to the two most recent runs - but only as long
   // as the user hasn't picked something themselves, and re-derived (not a
   // one-time initializer) so a history that grows from 0/1 to 2+ runs after
   // mount still gets a sensible default instead of staying stuck on null.
@@ -98,7 +98,7 @@ function RunPicker({
   )
 }
 
-/** Keyed by `${a.id}:${b.id}` in the parent so a new pair mounts fresh —
+/** Keyed by `${a.id}:${b.id}` in the parent so a new pair mounts fresh:
  * scores reset via initial state rather than a synchronous setState at the
  * top of the effect. */
 function RunDiff({ a, b }: { a: ScenarioRun; b: ScenarioRun }) {
@@ -123,7 +123,7 @@ function RunDiff({ a, b }: { a: ScenarioRun; b: ScenarioRun }) {
         setScoreB(sb)
       })
       .catch(() => {
-        // Best-effort only — the table still shows the allocation-metric
+        // Best-effort only - the table still shows the allocation-metric
         // rows even if critical-coverage scoring fails for either run.
       })
       .finally(() => {

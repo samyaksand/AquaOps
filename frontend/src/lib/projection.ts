@@ -1,17 +1,14 @@
 /**
  * Projects WGS84 coordinates into the map's fixed world box.
  *
- * Rivertown spans a fraction of a degree, so a plate-carrée projection with a
- * single cosine correction for longitude is accurate at this scale and keeps
- * the transform invertible — which matters because dragging has to convert
- * screen deltas back into world units.
+ * A plate-carree projection with a cosine correction for longitude is
+ * accurate at Rivertown's scale and keeps the transform invertible, which
+ * dragging needs to convert screen deltas back into world units.
  */
 
 import type { Position } from '@/types/network'
 
-// Wider than tall to match a widescreen canvas — a 1200x840 (≈1.43:1) box
-// let `preserveAspectRatio="xMidYMid meet"` letterbox heavily on a ~1.7:1+
-// container, wasting horizontal space before layout even runs.
+// Wider than tall to avoid heavy letterboxing on widescreen containers.
 export const WORLD = { width: 1600, height: 900 } as const
 const PADDING = 90
 
@@ -66,14 +63,9 @@ export function projectAll(
 }
 
 /**
- * Rivertown's real-world nodes cluster tightly downtown while reservoirs sit
- * far out, so a plain linear projection crowds most entities into a small
- * patch of the world box. This pushes every point away from the projected
- * centroid by its distance raised to a sub-linear power: near points move
- * apart a lot, already-far points barely move. The result is deterministic
- * (a pure function of the input positions) and preserves relative bearing
- * and ordering, so pipelines stay attached to the same nodes they always
- * were — only the drawn spacing changes.
+ * Pushes every point away from the projected centroid by distance raised to
+ * a sub-linear power, so near points spread apart more than already-far
+ * ones. Pure function of input positions; preserves bearing and ordering.
  */
 function spreadFromCenter(points: Record<string, Point>): Record<string, Point> {
   const entries = Object.entries(points)
@@ -82,10 +74,8 @@ function spreadFromCenter(points: Record<string, Point>): Record<string, Point> 
   const cx = entries.reduce((sum, [, p]) => sum + p.x, 0) / entries.length
   const cy = entries.reduce((sum, [, p]) => sum + p.y, 0) / entries.length
 
-  // Lower exponent = more aggressive spread (near points move apart more
-  // relative to already-far ones). 0.62 still left most of Rivertown's
-  // downtown cluster bunched near the centroid in a larger world box; 0.48
-  // spreads it enough to use the box without distorting the outer ring.
+  // Lower exponent = more aggressive spread. 0.48 was tuned to de-cluster
+  // the downtown nodes without distorting the outer ring.
   const SPREAD_EXPONENT = 0.48
   const withDistance = entries.map(([code, p]) => {
     const dx = p.x - cx
@@ -112,14 +102,9 @@ function spreadFromCenter(points: Record<string, Point>): Record<string, Point> 
 }
 
 /**
- * Local de-overlap pass: the centroid-based spread above preserves each
- * point's bearing and *relative* clustering, so entities that are tightly
- * clustered in real coordinates (e.g. several demand points downtown) are
- * still crowded after it runs — they moved together, not apart. This pushes
- * any pair closer than `MIN_SEPARATION` directly apart along the line
- * between them, repeated over a few passes so local jostling settles. Pure
- * and deterministic: iteration order is fixed (sorted by code) and the pass
- * count is fixed, so the same input always settles to the same layout.
+ * Local de-overlap pass: pushes any pair closer than MIN_SEPARATION apart
+ * along the line between them, over fixed iterations/pass count so the same
+ * input always settles to the same layout.
  */
 function relax(points: Record<string, Point>): Record<string, Point> {
   const MIN_SEPARATION = 190
@@ -158,15 +143,9 @@ function relax(points: Record<string, Point>): Record<string, Point> {
 }
 
 /**
- * Rescales a point set to fill the padded world box after spreading.
- *
- * Rivertown's real coordinates are a tall, narrow cloud (lat span well
- * exceeds lon span), and that shape survives the isotropic spread/relax
- * passes above. A single uniform scale (the geographically "undistorted"
- * choice) would then stay bound by the box's shorter dimension and leave the
- * other half-empty — exactly the excess-margin problem this redesign exists
- * to fix. Readability over geographic fidelity is the explicit priority
- * here, so x and y are stretched independently to claim the full box.
+ * Rescales a point set to fill the padded world box, stretching x and y
+ * independently: readability over geographic fidelity, since a single
+ * uniform scale would leave the box's longer dimension half-empty.
  */
 function fitToBounds(points: Record<string, Point>): Record<string, Point> {
   const entries = Object.entries(points)

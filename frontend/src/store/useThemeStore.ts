@@ -18,7 +18,7 @@ function initialTheme(): Theme {
     const stored = window.localStorage.getItem(STORAGE_KEY)
     if (stored === 'dark' || stored === 'light') return stored
   } catch {
-    // Storage can throw in a private window or with site data blocked —
+    // Storage can throw in a private window or with site data blocked:
     // fall through to the system preference either way.
   }
   return systemPreference()

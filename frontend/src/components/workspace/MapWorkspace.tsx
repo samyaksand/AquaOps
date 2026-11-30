@@ -17,10 +17,10 @@ interface MapWorkspaceProps {
   onRetry: () => void
   allocation?: AllocationResult | null
   showingScenario?: boolean
-  /** Rendered absolutely over just the map canvas (not the header/legend) —
+  /** Rendered absolutely over just the map canvas (not the header/legend):
    * e.g. the first-visit intro card. */
   mapOverlay?: ReactNode
-  /** Node/pipeline codes to keep in focus regardless of hover/selection —
+  /** Node/pipeline codes to keep in focus regardless of hover/selection:
    * e.g. the Scenario Lab's current change targets. */
   highlightCodes?: Set<string>
 }
@@ -90,16 +90,9 @@ const ENTRIES = [
   { kind: 'tanker', icon: Truck, label: 'Tanker' },
 ] as const
 
-// Mirrors components/map/glyphs.ts's STATE_RING/EDGE_COLORS exactly — this
-// is the one place that explains what those colors mean, since the map
-// canvas itself only ever shows the color, never a label. "Unavailable"
-// (an asset's own operational state) and "unmet demand" (an allocation
-// outcome on a demand point) are two different concepts but deliberately
-// share one color on the map — color there means "look here", not a single
-// cause — so the legend says so explicitly rather than implying they're
-// the same thing or splitting them into a color distinction the map
-// doesn't actually draw. Hovering any node's own tooltip always shows
-// which of the two applies to it specifically.
+// Mirrors components/map/glyphs.ts's STATE_RING/EDGE_COLORS. "Unavailable"
+// and "unmet demand" deliberately share one color here (it means "look
+// here", not a single cause); a node's own tooltip disambiguates which applies.
 const STATE_ENTRIES = [
   { tone: 'status-ok', label: 'Online' },
   { tone: 'status-warn', label: 'Derated' },

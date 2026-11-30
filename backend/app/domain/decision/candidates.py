@@ -28,7 +28,7 @@ from app.domain.decision.objectives import ObjectiveScores, score_objectives
 
 # A fixed grid over the three weights `Balanced` already exposes, each
 # triple summing to 1 so weights stay directly comparable across candidates.
-# Includes each weight maxed alone, pairwise splits, and an even split —
+# Includes each weight maxed alone, pairwise splits, and an even split:
 # enough spread to produce genuinely different orderings without the grid
 # size growing unreadably large.
 _WEIGHT_GRID: tuple[tuple[Decimal, Decimal, Decimal], ...] = (

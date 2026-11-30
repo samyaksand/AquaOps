@@ -29,26 +29,22 @@ interface ScenarioBuilderStepProps {
   reallocating: boolean
   reallocateError: string | null
   onReallocate: () => void
-  /** True once a Reallocate has run and the drafts have changed since —
+  /** True once a Reallocate has run and the drafts have changed since:
    * the displayed Scenario impact/Compare panels still reflect the OLD
    * configuration until Reallocate runs again. */
   configChangedSinceRun?: boolean
   /** Opens the full-viewport map (reused from ScenarioMapOverlay, not a
-   * second implementation) — only meaningful once a reallocation has
+   * second implementation) - only meaningful once a reallocation has
    * actually produced a result to show, so this stays hidden until then. */
   onOpenMap: () => void
   hasReallocated: boolean
 }
 
 /**
- * "Configure, then run" — the middle of the Choose → Simulate → See impact
- * flow. Each added change gets one row to tune (target + magnitude);
- * Reallocate applies the change and runs the allocation engine over it in
- * one call — there's no separate preview-only step, since Reallocate is the
- * same request plus the real result, with no extra cost to the user for
- * skipping straight to it. Pure presentation over `useScenario()` /
- * `useScenarioStore()` — the caller (ScenarioLabView) owns all the actual
- * state.
+ * "Configure, then run": one row per change (target + magnitude), with
+ * Reallocate applying the change and running the engine in a single call.
+ * Pure presentation over `useScenario()`/`useScenarioStore()`; the caller
+ * (ScenarioLabView) owns all actual state.
  */
 export function ScenarioBuilderStep({
   network,

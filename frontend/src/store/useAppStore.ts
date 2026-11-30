@@ -9,7 +9,7 @@ interface AppState {
   strategy: StrategyName
   sidebarCollapsed: boolean
   /** Collapses the Network/Scenarios side panel to a slim rail so the map
-   * stays the dominant surface by default — expand on demand, not always on. */
+   * stays the dominant surface by default - expand on demand, not always on. */
   sidePanelCollapsed: boolean
   selectedNodeCode: string | null
 
@@ -21,7 +21,7 @@ interface AppState {
   allocationError: string | null
   allocationLoading: boolean
 
-  /** A Decision Analysis candidate pinned for map inspection — set only by
+  /** A Decision Analysis candidate pinned for map inspection - set only by
    * "Inspect on Map", shown instead of the normal allocation until cleared.
    * Carries the candidate id so the map can badge it clearly as inspected
    * rather than the live allocation. */
@@ -54,7 +54,7 @@ export const useAppStore = create<AppState>((set) => ({
   view: 'overview',
   strategy: 'balanced',
   // Below md the sidebar is an off-canvas drawer and `collapsed` doubles as
-  // "closed" — default it shut there so a fresh mobile load doesn't open
+  // "closed" - default it shut there so a fresh mobile load doesn't open
   // directly into a full-screen nav overlay. At md+ it's the normal expanded
   // rail. `window` is always defined here (no SSR in this app).
   sidebarCollapsed: window.innerWidth < 768,

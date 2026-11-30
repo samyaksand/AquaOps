@@ -100,7 +100,7 @@ export function MapHint() {
       title="Drag nodes to rearrange · scroll to zoom · view only"
     >
       <Maximize2 className="size-3 shrink-0 text-ink-subtle" aria-hidden="true" />
-      {/* Collapses to icon-only on narrow viewports/panels — a full-width
+      {/* Collapses to icon-only on narrow viewports/panels - a full-width
           hint chip can otherwise sit directly over a node label near the
           bottom-left corner of a smaller map (see CLAUDE.md, Network Map). */}
       <span className="hidden text-[10px] text-ink-subtle sm:inline">

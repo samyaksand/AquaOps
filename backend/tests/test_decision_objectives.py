@@ -55,7 +55,7 @@ def test_uneven_satisfaction_scores_lower_equity_than_even_satisfaction(scarce_n
 
     # Ample supply satisfies every point equally (fully); scarce supply with
     # population-biased ordering leaves some points under-served while
-    # others are not — equity should register that spread.
+    # others are not - equity should register that spread.
     assert even.equity >= uneven.equity
 
 

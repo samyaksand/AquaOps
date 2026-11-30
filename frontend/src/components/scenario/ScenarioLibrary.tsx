@@ -39,7 +39,7 @@ interface ScenarioLibraryProps {
 }
 
 /**
- * "Choose a scenario" — a small set of visually distinct cards (one per
+ * "Choose a scenario" - a small set of visually distinct cards (one per
  * valid scenario change type) rather than a technical dropdown. Every
  * number shown is the real current-network value for that change's largest
  * eligible target; a type with no eligible target in this network is still

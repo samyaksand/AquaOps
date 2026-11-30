@@ -2,13 +2,13 @@ import { Info } from 'lucide-react'
 import { useId, useState } from 'react'
 
 interface InfoTooltipProps {
-  /** Plain-text explanation, kept accurate to the actual implementation —
+  /** Plain-text explanation, kept accurate to the actual implementation:
    * never a generic textbook definition detached from what this app does. */
   children: string
 }
 
 /**
- * A small `(i)` trigger that reveals a short explanation on hover/focus —
+ * A small `(i)` trigger that reveals a short explanation on hover/focus:
  * for technical terms (Pareto frontier, equity, logistics efficiency, …)
  * that a reader outside this project's immediate research area may not
  * know, without permanently cluttering the layout the way inline prose

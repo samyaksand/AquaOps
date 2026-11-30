@@ -26,7 +26,7 @@ interface PanelHeaderProps {
   subtitle?: string
   icon?: ReactNode
   actions?: ReactNode
-  /** Rendered right after the title — e.g. an InfoTooltip explaining a
+  /** Rendered right after the title - e.g. an InfoTooltip explaining a
    * technical term in the title, without widening `title` itself to a
    * ReactNode (which would ripple through every other call site). */
   titleInfo?: ReactNode

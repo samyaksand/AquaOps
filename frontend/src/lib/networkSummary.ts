@@ -2,7 +2,7 @@ import type { NetworkState } from '@/types/network'
 
 /**
  * Derived network-wide figures. These are structural facts about the loaded
- * network — not allocation results, which the engine computes server-side.
+ * network - not allocation results, which the engine computes server-side.
  * Shared by MetricsBar and the Overview intro banner so both read the same
  * numbers instead of two independently-computed copies drifting apart.
  */

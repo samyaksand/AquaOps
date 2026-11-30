@@ -17,7 +17,7 @@ const MEANINGFUL_DELTA = 0.01
 /**
  * A calculated, plain-language trade-off: what improves and what worsens if
  * the selected candidate replaced the current allocation. The comparison is
- * arithmetic (selected minus baseline, per objective) — never a judgement
+ * arithmetic (selected minus baseline, per objective) - never a judgement
  * about which is "better" overall, since that call belongs to the operator.
  */
 export function TradeOffSummary({ selected, baseline }: TradeOffSummaryProps) {

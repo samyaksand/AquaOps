@@ -16,10 +16,8 @@ import {
 import { iconFor } from './icons'
 import type { MapEntity, MapModel } from './model'
 
-// Reservoirs, plants, and critical facilities are the infrastructure an
-// operator orients by, so their labels stay on at every zoom. Demand zones
-// and tankers label only on hover/select/zoom-in — at rest their names would
-// otherwise compete for space and read as a flowchart rather than a map.
+// Infrastructure labels stay on at every zoom; demand zones and tankers
+// label only on hover/select/zoom-in to avoid crowding the map at rest.
 const ALWAYS_LABELED_KINDS = new Set<MapEntity['kind']>([
   'reservoir',
   'plant',
@@ -30,7 +28,7 @@ const LABEL_ZOOM_THRESHOLD = 1.4
 interface MapCanvasProps {
   model: MapModel
   onHoverChange: (entity: MapEntity | null, screen: Point | null) => void
-  /** Codes to keep in focus regardless of hover/selection — e.g. a scenario
+  /** Codes to keep in focus regardless of hover/selection - e.g. a scenario
    * builder's current change targets. Additive to the existing hover/select
    * focus mechanism, not a replacement: when both are present the union of
    * connected codes stays visible. */
@@ -104,12 +102,9 @@ export function MapCanvas({
     [model.entities, layers],
   )
 
-  // The set of node codes directly connected to the hovered/selected node,
-  // so the rest of the network can recede rather than compete for attention.
-  // An external `highlightCodes` set (e.g. the Scenario Lab's current change
-  // targets) is folded in additively: a hover/select focus still narrows to
-  // its own connections, but with nothing hovered/selected the scenario's
-  // own targets stay in focus instead of the whole network reading flat.
+  // Nodes connected to the hovered/selected node recede the rest of the
+  // network. An external `highlightCodes` set folds in additively, so
+  // nothing hovered still keeps the scenario's own targets in focus.
   const focusCode = selected ?? hovered
   const hasExternalHighlight = !!highlightCodes && highlightCodes.size > 0
   const connectedCodes = useMemo(() => {
@@ -196,7 +191,7 @@ export function MapCanvas({
 
   // React's onWheel attaches a passive listener, so calling preventDefault()
   // inside it throws "Unable to preventDefault inside passive event listener
-  // invocation" on every scroll — a real console error, not just noise.
+  // invocation" on every scroll - a real console error, not just noise.
   // Attaching the listener natively with { passive: false } is the only way
   // to actually suppress page-scroll while zooming the map.
   useEffect(() => {

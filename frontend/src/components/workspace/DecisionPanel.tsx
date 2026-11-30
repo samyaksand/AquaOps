@@ -41,15 +41,9 @@ export function DecisionPanel({ network }: { network: NetworkState | null }) {
   const { allocation, error, loading, allocate } = useAllocation()
   const asideRef = useRef<HTMLElement>(null)
 
-  // Finishing an allocation inserts a new result card above "Demand
-  // Priorities", pushing it further down without changing the panel's own
-  // scroll position — if the panel happened to be scrolled part-way down
-  // already (e.g. from an earlier "scroll to this button" demo step),
-  // Demand Priorities visually vanishes below the fold at the exact moment
-  // the result appears, reading as the whole panel suddenly shrinking.
-  // Scrolling back to the top whenever a result arrives keeps the panel's
-  // content predictable: strategy picker, then result, then priorities,
-  // always in that order from the top.
+  // A new result card pushes "Demand Priorities" down without resetting
+  // scroll; if already scrolled down, it can read as the panel shrinking.
+  // Scroll to top on each result so content order stays predictable.
   useEffect(() => {
     if (allocation) asideRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
   }, [allocation])

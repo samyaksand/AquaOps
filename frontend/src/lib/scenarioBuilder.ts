@@ -38,11 +38,11 @@ export function defaultChange(
   }
 }
 
-/** Target options for a change type, drawn from the live network — pipeline
- * targets show "Source → Destination" by name, never the link code. Each
+/** Target options for a change type, drawn from the live network - pipeline
+ * targets show "Source -> Destination" by name, never the link code. Each
  * label is suffixed with one real, already-known number (supply, capacity,
  * or demand) so a user can see roughly how large a target is before picking
- * it — never a derived "impact score", just the plain figure the network
+ * it - never a derived "impact score", just the plain figure the network
  * already reports for it. Sorted largest-first within each kind so the
  * targets most likely to matter surface before small, easy-to-miss ones.
  */
@@ -101,7 +101,7 @@ export function targetsFor(
 }
 
 /** The single largest-by-value eligible target for a change type, i.e. the
- * first entry `targetsFor` would return — used by the scenario library cards
+ * first entry `targetsFor` would return - used by the scenario library cards
  * to show one real current-network number without duplicating the sort. */
 export function largestTargetFor(
   type: ScenarioChangeType,
@@ -111,7 +111,7 @@ export function largestTargetFor(
   return targetsFor(type, network, names)[0] ?? null
 }
 
-/** Static, honest copy for the Scenario Library cards — describes what the
+/** Static, honest copy for the Scenario Library cards - describes what the
  * change does and what part of the network it touches. Never claims a
  * fabricated impact; the real numbers come from `largestTargetFor` and the
  * network itself, not from this map. */

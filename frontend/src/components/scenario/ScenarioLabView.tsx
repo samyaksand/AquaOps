@@ -43,14 +43,10 @@ interface ScenarioLabViewProps {
 }
 
 /**
- * The Scenario Lab — the centerpiece of scenario exploration, replacing the
- * old map+drawer split for this nav view with a full-width page: a
- * lightweight Pareto entry point up top, then choose a scenario, name and
- * configure it, run it, see its impact, compare it with a past run. The
- * network map is not a permanently-docked panel here — it gets the full
- * viewport on demand via "View Network Map" so the Scenario Lab's own
- * workflow keeps the page width. Network/Overview keep the map-first layout
- * untouched.
+ * The Scenario Lab: a full-width page (choose, configure, run, compare)
+ * instead of a map+drawer split. The map opens full-viewport on demand via
+ * "View Network Map" rather than staying docked. Network/Overview keep the
+ * map-first layout.
  */
 export function ScenarioLabView({
   network,
@@ -106,7 +102,7 @@ export function ScenarioLabView({
   )
 
   // Compares live drafts against the snapshot taken at the last successful
-  // Reallocate — only the `change` payload matters (not the draft's local
+  // Reallocate - only the `change` payload matters (not the draft's local
   // `id`, which is irrelevant to what was actually sent to the backend).
   const configChangedSinceRun = useMemo(() => {
     if (allocatedDrafts === null) return false

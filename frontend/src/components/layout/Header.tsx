@@ -85,7 +85,7 @@ export function Header({
       <div
         className={clsx(
           'hidden items-center gap-2 lg:flex',
-          // A first-time visitor on Overview hasn't run an allocation yet —
+          // A first-time visitor on Overview hasn't run an allocation yet:
           // the strategy picker has nothing to act on and is just one more
           // control competing for attention before the basics land. It stays
           // fully available on every other view, where it's load-bearing.
@@ -124,7 +124,7 @@ export function Header({
   )
 }
 
-/** Subtle indicator for the WebSocket relay — separate from `ApiStatus`,
+/** Subtle indicator for the WebSocket relay - separate from `ApiStatus`,
  * which reflects whether the last REST load of the network succeeded. */
 function RealtimeIndicator({ status }: { status: RealtimeStatus }) {
   if (status === 'live') {

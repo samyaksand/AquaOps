@@ -1,28 +1,16 @@
-# AquaOps — Caddy reverse proxy (production, AIC Cloud).
+# AquaOps - Caddy reverse proxy (production, AIC Cloud).
 #
-# AIC Cloud's own edge proxy terminates HTTPS (its own certificate) and
-# forwards plain HTTP to this VPS's port 80 — so Caddy here does NOT manage
-# TLS, does NOT redirect HTTP to HTTPS, and listens on :80 only. Caddy is
-# still the only service in this Compose file that publishes a port on the
-# host; it forwards everything — including the /api/v1/ws WebSocket
-# upgrade — to the frontend container (nginx + static SPA + its own /api/
-# reverse proxy to the backend). Nothing else here is reachable from
-# outside the Docker network.
+# AIC Cloud's edge proxy terminates HTTPS and forwards plain HTTP to this
+# VPS's port 80, so Caddy does NOT manage TLS or redirect here, and listens
+# on :80 only. It forwards everything, including the /api/v1/ws WebSocket
+# upgrade, to the frontend container.
 #
-# `trusted_proxies` tells Caddy to read X-Forwarded-For/-Proto from AIC's
-# edge proxy (the actual upstream hop) rather than ignoring them, and to set
-# its own X-Forwarded-* headers from that trusted value when forwarding to
-# frontend/backend — this is what lets uvicorn's own --proxy-headers see
-# the real client IP instead of AIC's edge proxy's address. `private_ranges`
-# covers the Docker-internal hop between AIC's proxy and this container,
-# which is what actually connects to Caddy on this VPS.
+# trusted_proxies private_ranges: reads X-Forwarded-For/-Proto from AIC's
+# edge proxy (the actual upstream hop) so uvicorn's --proxy-headers sees
+# the real client IP instead of the proxy's address.
 #
-# If this domain is ever proxied through Cloudflare on top of AIC's edge
-# (DNS-only is the current setup — see PRODUCTION.md), Cloudflare must be
-# set to DNS-only (grey cloud), not proxied — AIC's own edge is already the
-# TLS-terminating layer, and stacking a second proxied layer in front of it
-# would re-introduce the same "Flexible mode" SSL mismatch this file
-# previously warned about.
+# If this domain is ever also proxied through Cloudflare, set it to DNS-only
+# (grey cloud) - AIC's edge is already the TLS-terminating layer.
 
 {
 	auto_https off

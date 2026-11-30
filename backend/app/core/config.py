@@ -34,7 +34,7 @@ class Settings(BaseSettings):
         "http://127.0.0.1:5173",
     ]
 
-    # Database. Port 5433, not 5432 — the local Docker Compose Postgres maps
+    # Database. Port 5433, not 5432 - the local Docker Compose Postgres maps
     # to 5433 on the host to avoid clashing with a native PostgreSQL install
     # that may also be bound to 5432 (see infrastructure/docker/docker-compose.yml).
     database_url: str = (
@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     # broadcast it to its own WebSocket clients.
     redis_url: str = "redis://localhost:6379/0"
 
-    # Kafka: event transport for allocation/scenario outcomes. Best-effort —
+    # Kafka: event transport for allocation/scenario outcomes. Best-effort:
     # the API and WebSocket layers must keep working if the broker is down.
     kafka_bootstrap_servers: str = "localhost:9092"
     kafka_enabled: bool = True

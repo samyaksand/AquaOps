@@ -20,18 +20,15 @@ import { ParetoChart } from './ParetoChart'
 interface DecisionAnalysisViewProps {
   network: NetworkState | null
   /** Switches the app to the Network view with the inspected candidate's
-   * allocation applied — see AppShell, which owns the actual view routing. */
+   * allocation applied - see AppShell, which owns the actual view routing. */
   onInspectOnMap: () => void
 }
 
 /**
- * Decision Analysis: generate candidate allocations across a fixed weight
- * grid, Pareto-filter them, and let the operator explore the trade-off
- * space. The Pareto scatter is the visual centerpiece on the left; the
- * selected candidate's detail — metrics, trade-off vs the current
- * allocation, and the route to the map — sits alongside it on the right so
- * reading the chart and acting on a choice never require scrolling between
- * two separate sections.
+ * Decision Analysis: generates candidates across a fixed weight grid,
+ * Pareto-filters them, and lets the operator explore the trade-off space.
+ * The Pareto scatter and selected-candidate detail sit side by side so
+ * reading and acting never require scrolling between sections.
  */
 export function DecisionAnalysisView({
   network,
@@ -76,7 +73,7 @@ export function DecisionAnalysisView({
 
   const canUseScenario = scenarioMode === 'scenario' && scenarioDrafts.length > 0
 
-  // How many genuinely distinct outcomes the whole weight grid produced —
+  // How many genuinely distinct outcomes the whole weight grid produced:
   // across all five objectives, not just whichever two axes are plotted.
   // The grid samples the engine's one real weighted lever; when the network
   // has one dominant bottleneck, many weight combinations land on the exact
@@ -312,7 +309,7 @@ function Toolbar({
 }
 
 /** Counts allocations that are genuinely different across all five
- * objectives (not just the two currently plotted) — rounded to 3 decimal
+ * objectives (not just the two currently plotted) - rounded to 3 decimal
  * places so independently-computed Decimal ratios that are mathematically
  * tied don't register as spuriously distinct. */
 function countDistinctOutcomes(candidates: Candidate[]): number {

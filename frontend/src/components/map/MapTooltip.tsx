@@ -15,7 +15,7 @@ const STATE_LABELS = {
   unavailable: 'Offline',
 } as const
 
-/** Follows the cursor. Summary only — the full breakdown is a click away. */
+/** Follows the cursor. Summary only - the full breakdown is a click away. */
 export function MapTooltip({ entity, screen }: MapTooltipProps) {
   const Icon = iconFor(entity.kind, entity.category)
   return (

@@ -1,5 +1,5 @@
 # FastAPI app (HTTP + WebSocket). An initContainer runs the Alembic
-# migration and the deterministic, rerunnable seed before the app starts —
+# migration and the deterministic, rerunnable seed before the app starts:
 # both are idempotent, so this is safe on every pod (re)start and needs no
 # separate Job to sequence against.
 apiVersion: apps/v1

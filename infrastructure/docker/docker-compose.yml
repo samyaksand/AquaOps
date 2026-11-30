@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: aquaops
       POSTGRES_DB: aquaops
     ports:
-      # Host port 5433, not 5432 — avoids colliding with a native PostgreSQL
+      # Host port 5433, not 5432 - avoids colliding with a native PostgreSQL
       # install also bound to 5432 on the host (a real, previously
       # undiagnosed cause of "password authentication failed": the backend
       # was silently reaching the native instance instead of this container).

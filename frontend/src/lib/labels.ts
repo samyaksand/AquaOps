@@ -1,6 +1,6 @@
 /**
  * Presentation-layer name lookup. Internal codes (TP-ALPHA, DZ-DOWNTOWN, …)
- * are the domain's stable identifiers and stay in API/store state — this is
+ * are the domain's stable identifiers and stay in API/store state - this is
  * the one place that resolves a code to the human-readable name a user
  * should actually see, so no component hardcodes or re-derives that mapping.
  */
@@ -8,9 +8,9 @@
 import { formatPercent } from '@/lib/format'
 import type { NetworkState, ScenarioChangeIn } from '@/types/network'
 
-/** Builds a code → display-name lookup from the current network. Entries for
- * sources, transits, demand points, and tankers — the only kinds a scenario
- * or pipeline can target — are included; an unknown code falls back to
+/** Builds a code -> display-name lookup from the current network. Entries for
+ * sources, transits, demand points, and tankers - the only kinds a scenario
+ * or pipeline can target - are included; an unknown code falls back to
  * itself only as a last resort (see `nameFor`). */
 export function buildNameIndex(network: NetworkState | null): Record<string, string> {
   if (!network) return {}
@@ -23,7 +23,7 @@ export function buildNameIndex(network: NetworkState | null): Record<string, str
 }
 
 /** Resolves one code to its display name, falling back to the raw code only
- * if the network hasn't loaded or the code is genuinely unknown — never
+ * if the network hasn't loaded or the code is genuinely unknown - never
  * silently swallowed, so a real data gap stays visible rather than crashing. */
 export function nameFor(
   index: Record<string, string>,
@@ -32,7 +32,7 @@ export function nameFor(
   return index[code] ?? code
 }
 
-/** "Alpha Treatment Plant → Downtown" instead of "TP-ALPHA → DZ-DOWNTOWN". */
+/** "Alpha Treatment Plant -> Downtown" instead of "TP-ALPHA -> DZ-DOWNTOWN". */
 export function linkLabel(
   index: Record<string, string>,
   sourceCode: string,
@@ -42,7 +42,7 @@ export function linkLabel(
 }
 
 /** One plain-language sentence for a scenario change, by human name rather
- * than code — shared between the scenario builder's own draft list and the
+ * than code - shared between the scenario builder's own draft list and the
  * Normal vs Scenario impact banner, so "what changed" reads identically in
  * both places. */
 export function describeScenarioChange(

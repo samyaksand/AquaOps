@@ -45,7 +45,7 @@ async def run() -> None:
     if not get_settings().kafka_enabled:
         # Kafka is deliberately off in the lightweight production deploy
         # (see CLAUDE.md "Events & Cache"). There is nothing to relay
-        # without it, so the worker idles rather than connecting — it stays
+        # without it, so the worker idles rather than connecting - it stays
         # up for Docker/Kubernetes liveness and its own /metrics endpoint,
         # but never touches Kafka. Re-enabling KAFKA_ENABLED restores full
         # relay behavior with no other change needed.

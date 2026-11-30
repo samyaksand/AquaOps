@@ -4,7 +4,7 @@
  * operational state so it carries one meaning, not two. A node's ring/fill
  * is a neutral ink tone when online, and only shifts to a status hue when
  * something is actually wrong (derated/unavailable) or under an active
- * allocation (unmet demand) — colour you see should always mean "look here".
+ * allocation (unmet demand) - colour you see should always mean "look here".
  */
 
 import type { OperationalState } from '@/types/network'

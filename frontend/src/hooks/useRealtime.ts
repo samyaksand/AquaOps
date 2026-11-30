@@ -10,9 +10,9 @@ import type {
 /**
  * Subscribes to the backend's `/ws` endpoint and folds allocation/scenario
  * events into the existing app state, the same state a direct REST call
- * would set — this never computes anything itself, only applies results the
+ * would set - this never computes anything itself, only applies results the
  * server already computed (whether triggered by this tab, another tab, or
- * the Kafka → Redis relay).
+ * the Kafka -> Redis relay).
  *
  * Reconnects with backoff on drop. The rest of the UI works the same
  * without a live connection, since every state-changing action also has a
@@ -30,7 +30,7 @@ interface ServerEvent {
 
 const RECONNECT_DELAYS_MS = [1000, 2000, 5000, 10000]
 
-// Defaults to the same origin the page was served from — correct for the
+// Defaults to the same origin the page was served from - correct for the
 // dev proxy and the nginx reverse-proxy deploy. Only set VITE_WS_BASE_URL
 // (e.g. "wss://api.example.com") when the backend lives on a different
 // origin than the frontend.

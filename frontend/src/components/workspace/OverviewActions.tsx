@@ -10,7 +10,7 @@ interface OverviewActionsProps {
 
 /**
  * The three things an operator can actually do, as a single compact action
- * bar rather than three tall cards — the map is the hero of this page, so
+ * bar rather than three tall cards - the map is the hero of this page, so
  * its chrome stays thin. Run Allocation acts immediately (one call against
  * the current strategy); the other two are entry points to their own screen.
  */

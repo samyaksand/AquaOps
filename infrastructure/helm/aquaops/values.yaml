@@ -1,5 +1,5 @@
 # Default values for the aquaops chart. Mirrors infrastructure/kubernetes/'s
-# raw manifests structurally — same Service names, same env var names — so
+# raw manifests structurally - same Service names, same env var names - so
 # either can be used interchangeably against the same backend/frontend images.
 
 namespace: aquaops
@@ -16,7 +16,7 @@ backend:
     limits: { cpu: 500m, memory: 512Mi }
 
 worker:
-  # Reuses backend.image — same dependencies, different command — so only
+  # Reuses backend.image - same dependencies, different command - so only
   # the replica count and resources are configured separately.
   replicas: 1
   resources:
@@ -62,7 +62,7 @@ kafka:
     limits: { cpu: 1, memory: 1Gi }
 
 # Non-secret application config. Keys match app/core/config.py's Settings
-# field names (env lookup is case-insensitive) — passed through as-is to
+# field names (env lookup is case-insensitive) - passed through as-is to
 # ConfigMap data, so adding a new backend setting only means adding a key
 # here, no template change.
 config:
@@ -74,7 +74,7 @@ config:
   POSTGRES_USER: "aquaops"
 
 # Local-development credential only, matching docker-compose.yml. Replace
-# before any non-local use — see secret.yaml's own comment.
+# before any non-local use - see secret.yaml's own comment.
 secrets:
   postgresPassword: "aquaops"
 

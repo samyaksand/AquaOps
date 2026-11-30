@@ -2,7 +2,7 @@ import { Moon, Sun } from 'lucide-react'
 
 import { useThemeStore } from '@/store/useThemeStore'
 
-/** A clearly-labelled light/dark switch — two explicit targets rather than
+/** A clearly-labelled light/dark switch - two explicit targets rather than
  * one ambiguous icon, so the current state and the action are both obvious
  * at a glance. */
 export function ThemeToggle({ compact = false }: { compact?: boolean }) {

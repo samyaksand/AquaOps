@@ -1,6 +1,6 @@
 {{- if .Values.observability.enabled }}
 # Scrapes any pod in this namespace carrying prometheus.io/scrape: "true"
-# (set on the backend and worker pods) via Kubernetes service discovery —
+# (set on the backend and worker pods) via Kubernetes service discovery:
 # no per-service scrape-config entry needed when a new instrumented
 # component is added, just the annotation.
 apiVersion: v1

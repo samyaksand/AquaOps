@@ -59,7 +59,7 @@ def publish_scenario_allocation_computed(
 
 
 #: Keeps fire-and-forget tasks referenced until they finish, so they are not
-#: garbage-collected mid-flight — and lets the loop's own closing/"unclosed
+#: garbage-collected mid-flight - and lets the loop's own closing/"unclosed
 #: producer" warnings stay confined to genuinely abandoned work rather than
 #: being triggered by a reference we dropped ourselves.
 _pending_publishes: set[asyncio.Task] = set()

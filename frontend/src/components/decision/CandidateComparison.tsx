@@ -14,7 +14,7 @@ interface CandidateComparisonProps {
 }
 
 /** Direct two-candidate comparison: every objective, side by side, with the
- * better side highlighted per row. No ranking is implied beyond that —
+ * better side highlighted per row. No ranking is implied beyond that:
  * which candidate is preferable overall is still the operator's call. */
 export function CandidateComparison({ a, b }: CandidateComparisonProps) {
   return (

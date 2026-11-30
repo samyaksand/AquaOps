@@ -46,7 +46,7 @@ export function useScenario() {
 
   // `changesOverride` lets a caller that just mutated the store in the same
   // tick (e.g. Demo Mode adding a draft then immediately applying) pass the
-  // fresh list directly, instead of this hook's own `drafts` — which still
+  // fresh list directly, instead of this hook's own `drafts` - which still
   // reflects the render this closure was created in, not the just-written
   // store state.
   const apply = useCallback(

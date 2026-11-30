@@ -15,7 +15,7 @@ interface DecisionState {
    * (useScenarioStore's disrupted network) rather than the normal network. */
   analyzedScenario: boolean
 
-  /** The candidate currently selected for inspection — persists across
+  /** The candidate currently selected for inspection - persists across
    * navigating to the Map and back, so "Inspect on Map" survives the trip. */
   selectedCandidateId: string | null
 
@@ -30,7 +30,7 @@ interface DecisionState {
 
   /** The normal-network analysis, kept alongside a scenario analysis so
    * DecisionScenarioComparison can show how the feasible decision space
-   * itself shifted — only populated when a scenario analysis is run. */
+   * itself shifted - only populated when a scenario analysis is run. */
   normalAnalysis: DecisionAnalysisResult | null
 
   setAnalysis: (analysis: DecisionAnalysisResult, scenario: boolean) => void

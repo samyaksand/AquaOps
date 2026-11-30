@@ -10,7 +10,7 @@ import type { ScenarioIn } from '@/types/network'
  * Drives Decision Analysis against the existing `/decision/analyze`
  * endpoint. When a scenario is active (`useScenarioStore.mode === 'scenario'`),
  * analyzing re-sends that same scenario so the server computes candidates
- * over the disrupted network — never recomputed client-side.
+ * over the disrupted network - never recomputed client-side.
  */
 export function useDecisionAnalysis() {
   const analysis = useDecisionStore((state) => state.analysis)
@@ -77,7 +77,7 @@ export function useDecisionAnalysis() {
       setAnalysis(result, useScenario)
       setBaselineObjectives(baseline)
       setNormalAnalysis(normal)
-      // Selecting nothing by default keeps the first view neutral — the
+      // Selecting nothing by default keeps the first view neutral - the
       // user picks a candidate deliberately rather than one being implied
       // as a starting recommendation.
       selectCandidate(null)

@@ -1,6 +1,6 @@
-/** Entity → Lucide icon mapping. Icon is the primary identifier on the map;
+/** Entity -> Lucide icon mapping. Icon is the primary identifier on the map;
  * colour is reserved for operational state. Lucide's React components
- * render a real <svg>, which nests validly inside the map's own <svg> — no
+ * render a real <svg>, which nests validly inside the map's own <svg> - no
  * rasterization or foreignObject needed. */
 
 import {

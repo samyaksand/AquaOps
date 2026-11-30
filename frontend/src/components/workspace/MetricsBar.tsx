@@ -19,7 +19,7 @@ interface MetricsBarProps {
   network: NetworkState | null
   /** When an allocation has actually run, its real demand-served/unmet
    * figures are shown alongside the network's structural supply/demand
-   * ratio — these are two different things (capacity vs. an actual
+   * ratio - these are two different things (capacity vs. an actual
    * computed outcome) and are kept visually and semantically separate
    * rather than collapsed into one ambiguous "coverage" number. */
   allocation?: AllocationResult | null
@@ -34,14 +34,9 @@ export function MetricsBar({ network, allocation = null }: MetricsBarProps) {
   return (
     <section
       aria-label="Network metrics"
-      // `shrink-0` would force the map (this section's flex sibling,
-      // and the primary workspace per CLAUDE.md) to give up height to this
-      // section instead at short viewports — capping this section's own
-      // height and letting IT scroll internally when space is tight keeps
-      // the map's own box intact, which is the more important one to
-      // protect. The allocation-result block below the base metrics (added
-      // alongside this change) made this section noticeably taller than
-      // before, which is what first exposed the squeeze.
+      // Capping this section's own height and letting it scroll internally
+      // (instead of `shrink-0`) keeps the map, its flex sibling, intact
+      // at short viewports.
       className="max-h-[45vh] shrink-0 overflow-y-auto rounded-2xl border border-hairline bg-surface"
     >
       <div className="flex items-center justify-between gap-3 border-b border-hairline px-5 py-3.5">

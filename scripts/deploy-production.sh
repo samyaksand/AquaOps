@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# AquaOps — production deployment script.
+# AquaOps - production deployment script.
 #
 # Run from the repository root on the production VM:
 #   ./scripts/deploy-production.sh
@@ -9,7 +9,7 @@
 # Docker Compose stack (infrastructure/docker/docker-compose.production.yml),
 # runs Alembic migrations against the configured Supabase database, and
 # verifies every service is healthy. It never seeds the database and never
-# touches the development stack — see "Initial database seed" below for the
+# touches the development stack - see "Initial database seed" below for the
 # one-time step a brand-new deployment needs.
 #
 # Requires backend/.env.production to already exist (see
@@ -42,7 +42,7 @@ docker compose version >/dev/null 2>&1 || die "'docker compose' (v2 plugin) is n
 
 # ---------------------------------------------------------------------------
 # 3. Verify backend/.env.production exists. Never create, overwrite, or
-#    print it — only confirm its presence.
+#    print it - only confirm its presence.
 # ---------------------------------------------------------------------------
 log "Checking for backend/.env.production"
 if [[ ! -f "${ENV_FILE}" ]]; then
@@ -51,7 +51,7 @@ fi
 log "Found backend/.env.production (contents not shown)"
 
 # ---------------------------------------------------------------------------
-# 5. Pull the latest Git code safely — no force reset, no discarding local
+# 5. Pull the latest Git code safely - no force reset, no discarding local
 #    changes. backend/.env.production is gitignored, so a pull never touches
 #    it regardless.
 # ---------------------------------------------------------------------------
@@ -73,14 +73,14 @@ compose up -d --build
 
 # ---------------------------------------------------------------------------
 # 7. Run Alembic migrations against the configured Supabase database.
-#    Migrations only ever move forward here — this script never runs
+#    Migrations only ever move forward here - this script never runs
 #    'alembic downgrade' or any destructive database command.
 # ---------------------------------------------------------------------------
 log "Running database migrations (alembic upgrade head)"
 compose exec -T backend alembic upgrade head
 
 # ---------------------------------------------------------------------------
-# 8. Seeding is explicit and separate — never automatic. See the
+# 8. Seeding is explicit and separate - never automatic. See the
 #    "Initial database seed" section this script prints at the end.
 # ---------------------------------------------------------------------------
 
@@ -129,7 +129,7 @@ REDIS_STATUS="$(compose ps --format '{{.Name}} {{.Health}}' 2>/dev/null | awk '$
 
 log "Verifying Kafka health (if present)"
 # This Compose file has no `kafka` service and no `worker` service at all
-# (KAFKA_ENABLED=false — see CLAUDE.md "Events & Cache"); only check Kafka's
+# (KAFKA_ENABLED=false - see CLAUDE.md "Events & Cache"); only check Kafka's
 # health when the service is actually defined, so a Kafka-less deploy never
 # fails here. If `kafka`/`worker` have been added back to the Compose file
 # for a fuller deployment, Kafka's health is still verified as before.

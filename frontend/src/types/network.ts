@@ -255,7 +255,7 @@ export interface ScenarioAllocationResult {
 
 /**
  * Mirrors `ObjectiveScoresOut`. All five objectives are normalized to
- * [0, 1] with a consistent direction — higher is always better, including
+ * [0, 1] with a consistent direction - higher is always better, including
  * `unmet_demand_score` (already inverted: 1 = nothing unmet).
  */
 export interface ObjectiveScores {
@@ -278,7 +278,7 @@ export const OBJECTIVE_KEYS = Object.keys(
   OBJECTIVE_LABELS,
 ) as (keyof ObjectiveScores)[]
 
-/** Short, implementation-accurate explanations for each objective — higher
+/** Short, implementation-accurate explanations for each objective - higher
  * is always better for every one of these, including "Demand met" (already
  * inverted server-side from unmet demand). Shown via InfoTooltip, not
  * permanent prose, so the main layout stays uncluttered. */

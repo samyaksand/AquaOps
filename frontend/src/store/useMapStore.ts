@@ -37,7 +37,7 @@ export const MAX_ZOOM = 4
 interface MapState {
   /**
    * Per-entity drag offsets in world units. These are view state only and are
-   * never sent to the backend — the stored PostGIS coordinates stay canonical.
+   * never sent to the backend - the stored PostGIS coordinates stay canonical.
    */
   offsets: Record<string, Point>
   zoom: number

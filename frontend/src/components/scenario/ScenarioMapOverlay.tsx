@@ -22,7 +22,7 @@ interface ScenarioMapOverlayProps {
 }
 
 /**
- * Full-viewport map overlay — reuses `MapWorkspace`/`NetworkMap`/`MapCanvas`
+ * Full-viewport map overlay - reuses `MapWorkspace`/`NetworkMap`/`MapCanvas`
  * as-is (no second map implementation), just hosted in a fixed, full-screen
  * layer instead of a small sidebar panel. Keeps the active scenario's
  * highlight set and a compact header naming the scenario, its changes, and

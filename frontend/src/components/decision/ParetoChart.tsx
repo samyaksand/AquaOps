@@ -12,12 +12,8 @@ import {
 } from '@/types/network'
 
 const WIDTH = 640
-// Shorter than a "natural" square-ish chart would be: at common laptop
-// window heights (~700-800px after browser chrome), the page's other chrome
-// (toolbar, panel header, the "N distinct outcomes" note) already consumes
-// a few hundred px, and a taller chart pushed its own axis labels below the
-// fold with no visual cue that more was there. This ratio keeps the full
-// chart, including axis labels, visible without scrolling in that range.
+// Shorter than a "natural" square-ish chart: keeps the full chart, including
+// axis labels, visible without scrolling at common laptop window heights.
 const HEIGHT = 260
 const PAD = { top: 20, right: 24, bottom: 48, left: 56 }
 const PLOT_W = WIDTH - PAD.left - PAD.right
@@ -36,7 +32,7 @@ interface ParetoChartProps {
   baseline?: ObjectiveScores | null
 }
 
-/** Common axis pairings worth one click rather than two dropdown changes —
+/** Common axis pairings worth one click rather than two dropdown changes:
  * each names the trade-off it shows rather than just the two objectives. */
 const AXIS_PRESETS: {
   label: string
@@ -79,15 +75,10 @@ export function ParetoChart({
     [candidates, xKey, yKey],
   )
 
-  // Several weight combinations often converge to the exact same outcome
-  // (e.g. once every critical facility is already fully served, further
-  // weight on criticality changes nothing). Group points that land on the
-  // same pixel so one marker can show "+N" instead of silently hiding them
-  // under a single dot. Candidates underneath the topmost one in a cluster
-  // are otherwise unreachable by click (SVG hit-testing only ever sees the
-  // element on top) — clusterMembersByPoint keeps the full list so the
-  // tooltip can list and individually select any of them, not just whoever
-  // happens to render last.
+  // Several weight combinations often converge to the same outcome. Groups
+  // points landing on the same pixel so a marker can show "+N" and the
+  // tooltip can list/select any member, not just the topmost (SVG hit-tests
+  // only see the top element).
   const clusterMembersByPoint = useMemo(() => {
     const groups = new Map<string, typeof points>()
     for (const p of points) {
@@ -396,7 +387,7 @@ function ChartTooltip({
   onCompare,
 }: {
   candidate: Candidate
-  /** Every candidate sharing this point's pixel position — SVG only ever
+  /** Every candidate sharing this point's pixel position - SVG only ever
    * hit-tests the topmost circle, so without this list every candidate
    * beneath it in a cluster would be permanently unreachable by click. */
   clusterMembers: Candidate[]

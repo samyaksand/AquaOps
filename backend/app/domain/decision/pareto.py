@@ -18,7 +18,7 @@ from app.domain.decision.objectives import ObjectiveScores
 T = TypeVar("T")
 
 # Scores within this tolerance count as equal rather than one strictly
-# beating the other — Decimal arithmetic on independently-rounded ratios can
+# beating the other - Decimal arithmetic on independently-rounded ratios can
 # otherwise produce spurious strict dominance between two candidates that are
 # meaningfully tied.
 _EPSILON = Decimal("0.0005")
