@@ -24,14 +24,15 @@ Do the rest of this section, and every later deploy, as `deploy` — not root.
 
 ### 0.2 Firewall (ufw)
 
-Only SSH, HTTP, and HTTPS need to be reachable from the internet — every
-other service in this Compose file is internal-only (see "Only Caddy
-publishes ports" below).
+Only SSH and HTTP need to be reachable from the internet — every other
+service in this Compose file is internal-only (see "Only Caddy publishes
+ports" below). AIC Cloud's own edge proxy terminates HTTPS and forwards
+plain HTTP to this VPS, so port 443 does not need to be open here at all
+(see §7).
 
 ```bash
 sudo ufw allow 22/tcp
 sudo ufw allow 80/tcp
-sudo ufw allow 443/tcp
 sudo ufw enable
 sudo ufw status
 ```
@@ -75,17 +76,29 @@ cd AquaOps
 
 ### 0.6 Point DNS at the VPS
 
-Create an **A record** for `aquaops.samyaksand.com` pointing at the VPS's
-public IP. If the record is proxied through Cloudflare (orange cloud),
-confirm two settings before the first deploy:
+This deployment uses AIC Cloud's custom-domain setup rather than an A
+record pointed directly at the VPS: AIC's own edge proxy terminates HTTPS
+(its own certificate) and forwards plain HTTP to this VPS's port 80, so the
+VPS's IP is never exposed to DNS at all, and Caddy here does not manage TLS
+(see §7 and `infrastructure/docker/Caddyfile`).
 
-- **SSL/TLS encryption mode: "Full (strict)"** — not "Flexible". Caddy (see
-  below) presents a real Let's Encrypt certificate to Cloudflare; "Flexible"
-  would otherwise talk plain HTTP to the origin while telling browsers the
-  connection is HTTPS, which breaks WebSocket upgrades and mixed-content
-  behavior.
-- **WebSockets: on** (Network settings — on by default, but worth
-  confirming). `/api/v1/ws` will not work through Cloudflare without it.
+In the AIC Cloud dashboard, attach `aquaops.samyaksand.com` as a custom
+domain for this deployment. AIC provides two DNS records to create at your
+domain registrar (exact record contents come from the AIC dashboard, not
+from this document):
+
+- A **TXT** record, `_aic-verify.aquaops.samyaksand.com`, proving domain
+  ownership to AIC.
+- A **CNAME** record, `aquaops.samyaksand.com` → `qs5gy.aiccloud.online`
+  (AIC's own edge hostname for this deployment), which is what actually
+  routes traffic.
+
+No A record is created or needed. If the domain's nameservers are
+Cloudflare, set the proxy status to **DNS only** (grey cloud, not orange)
+for this record — AIC's edge is already the TLS-terminating, routing layer;
+proxying it through Cloudflare on top would add a second proxy hop with no
+actual certificate for Caddy to present, and nothing here to make "Full
+(strict)" mode work against (see the note in the Caddyfile).
 
 DNS propagation can take a few minutes; Caddy will retry its certificate
 request automatically, so there's no need to wait before starting the stack.
@@ -273,30 +286,33 @@ multiple backend replicas), add the `kafka` service back to
 "app.worker"]`), add both to `backend`'s `depends_on`, and set
 `KAFKA_ENABLED=true` in `backend/.env.production`.
 
-## 7. Caddy, Cloudflare, and domain assumptions
+## 7. Caddy, AIC Cloud's edge proxy, and domain assumptions
 
-- One public domain, `aquaops.samyaksand.com`. **Only the `caddy` service
-  publishes ports to the host** (80 and 443) — `frontend`, `backend`, and
-  `redis` are reachable only on the internal `aquaops` Docker network, never
-  from outside the VM. See `infrastructure/docker/Caddyfile`.
-- Caddy terminates TLS automatically (Let's Encrypt, via its built-in ACME
-  client — no certificate setup needed) and reverse-proxies everything to
-  `frontend:8080`, which in turn reverse-proxies `/api/` — including the
-  `/api/v1/ws` WebSocket upgrade — to `backend` on the same internal network
+- One public domain, `aquaops.samyaksand.com`, attached to this deployment
+  via AIC Cloud's custom-domain feature (see §0.6). AIC's own edge proxy
+  terminates HTTPS with its own certificate and forwards plain HTTP to this
+  VPS's port 80. **Only the `caddy` service publishes a port to the host**
+  (80) — `frontend`, `backend`, and `redis` are reachable only on the
+  internal `aquaops` Docker network, never from outside the VM. See
+  `infrastructure/docker/Caddyfile`.
+- Caddy does **not** manage TLS or redirect HTTP to HTTPS here
+  (`auto_https off`, listening on `:80` only) — there is no certificate for
+  it to present, since AIC's edge is the actual TLS-terminating layer.
+  Caddy's only job is reverse-proxying everything, including the
+  `/api/v1/ws` WebSocket upgrade, to `frontend:8080`, which in turn
+  reverse-proxies `/api/` to `backend` on the same internal network
   (`frontend/nginx.conf`, unchanged from the existing dev/Kubernetes setup).
-- **If this domain is proxied through Cloudflare** (orange cloud), two
-  settings matter before the first deploy:
-  - **SSL/TLS encryption mode: "Full (strict)"** — not "Flexible". Caddy
-    presents a real certificate to Cloudflare, so "Full (strict)" is both
-    correct and more secure; "Flexible" talks plain HTTP between Cloudflare
-    and the origin while telling browsers the connection is HTTPS, which
-    breaks WebSocket upgrades.
-  - **WebSockets: on** under Network settings (on by default, but worth
-    confirming) — `/api/v1/ws` will not work through Cloudflare otherwise.
-- The backend runs `uvicorn ... --proxy-headers`, so it trusts
-  `X-Forwarded-For`/`X-Forwarded-Proto` from the proxy chain in front of it
-  (Caddy, and Cloudflare before that) and sees the real client IP rather
-  than the proxy's own address.
+- Caddy's `trusted_proxies private_ranges` directive trusts
+  `X-Forwarded-For`/`X-Forwarded-Proto` from the actual upstream hop
+  (AIC's edge proxy reaching this container over the Docker-internal
+  network) and forwards that same trusted value onward. The backend runs
+  `uvicorn ... --proxy-headers`, so it reads those headers and sees the
+  real client IP rather than AIC's edge proxy's own address.
+- **If this domain is ever also proxied through Cloudflare** on top of
+  AIC's edge, set it to **DNS only** (grey cloud), not proxied. AIC's edge
+  is already the TLS-terminating, routing layer for this domain; a second
+  proxied layer in front of it has no real certificate to validate against
+  and no reason to exist here.
 
 ## 8. Backup and recovery
 
@@ -308,7 +324,7 @@ multiple backend replicas), add the `kafka` service back to
 | Application/infrastructure code | Git (GitHub or wherever `origin` is hosted) | No — `git clone` recovers it in full |
 | `backend/.env.production` (real production secrets) | Wherever it is stored outside the repo (see §8.3) — **not** this VM alone, **not** Git | **Yes, if it has no copy elsewhere** — see §8.3 |
 | Redis cache (this VM's container) | Only on the VM, unpersisted | Yes — but see §8.1: this is short-TTL cache data the backend already treats as best-effort, never authoritative, so its loss is not a data-loss event. A restart simply means the cache repopulates on the next request; allocation/scenario results themselves are computed synchronously and returned directly to the requesting client regardless of Redis's state. |
-| Caddy's TLS certificate/ACME state (`caddy_data`/`caddy_config` volumes) | Only on the VM | No real loss — Caddy re-requests a certificate from Let's Encrypt automatically on next start if these volumes are gone; the only effect is one extra ACME round-trip (seconds) before HTTPS is available again. Let's Encrypt rate limits make this fine to lose occasionally but not worth triggering on every deploy, which is why these are named volumes rather than ephemeral container storage. |
+| Docker named volumes on this VM | — | N/A — this production Compose file defines no named volumes. Caddy has no TLS/ACME state to lose: AIC Cloud's edge proxy terminates HTTPS, and Caddy here runs with `auto_https off`, so it never performs ACME at all (see §7). |
 
 ### 8.1 Database — Supabase, not the VM
 
@@ -334,7 +350,7 @@ enabled there.
    against a database that already has data, since the deploy script already
    ran migrations.
 7. Verify using the checklist in §8.6 below.
-8. Update the Cloudflare DNS record to the replacement VM's IP (§8.5).
+8. Point AIC Cloud's custom-domain attachment at the replacement VM/deployment (§8.5).
 
 ### 8.3 Configuration recovery — secrets are never in Git
 
@@ -359,10 +375,13 @@ failure, not a backup, and is never where production data lives.
 
 ### 8.5 DNS recovery
 
-Cloudflare DNS points `aquaops.samyaksand.com` to the current VM's IP via an
-A record. After replacing the VM, that A record must be updated to the
-replacement VM's new IP in the Cloudflare dashboard — this document does not
-assume or record a specific IP, since it changes with every replacement.
+`aquaops.samyaksand.com` is attached as a custom domain to this deployment
+through AIC Cloud's dashboard (see §0.6), routed via a CNAME to
+`qs5gy.aiccloud.online` rather than an A record pointed at the VM's IP
+directly. After replacing the VM, re-point AIC's custom-domain attachment at
+the new deployment in the AIC dashboard; the CNAME and TXT verification
+records at the domain registrar do not need to change, since they target
+AIC's edge hostname, not the VM's own IP.
 
 ### 8.6 Recovery verification checklist
 
@@ -379,12 +398,13 @@ After any recovery (VM replacement, redeploy, or rollback), confirm:
 - [ ] Frontend loads over HTTPS (`curl -I https://aquaops.samyaksand.com/` → `200`)
 - [ ] WebSocket connects — open the app in a browser and confirm the header
       shows "Live updates: Live", not "offline"/"connecting"
-- [ ] Caddy obtained a valid TLS certificate (`docker compose -f
-      docker-compose.production.yml logs caddy` shows a successful ACME
-      issuance, and the browser shows a valid padlock, not a warning)
-- [ ] Cloudflare DNS A record for `aquaops.samyaksand.com` points at the
-      (replacement) VM's current IP, and (if proxied through Cloudflare)
-      SSL/TLS mode is still "Full (strict)" with WebSockets on (§7)
+- [ ] The browser shows a valid padlock on `https://aquaops.samyaksand.com`
+      (this comes from AIC Cloud's edge certificate, not Caddy; Caddy itself
+      has no certificate to check here — see §7)
+- [ ] `aquaops.samyaksand.com`'s custom-domain attachment still points at
+      this deployment in the AIC Cloud dashboard, and its CNAME (to
+      `qs5gy.aiccloud.online`) and TXT verification record are both still
+      present at the domain registrar (§0.6)
 - [ ] Demo Mode runs end-to-end in the browser (Launch Demo → Run Allocation
       → Scenario → Reallocate → Decision Analysis) against the real
       recovered backend

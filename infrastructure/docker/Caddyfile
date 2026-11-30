@@ -1,19 +1,35 @@
-# AquaOps — Caddy reverse proxy (production).
+# AquaOps — Caddy reverse proxy (production, AIC Cloud).
 #
-# Caddy is the ONLY service that publishes ports on the host (80/443). It
-# terminates TLS automatically via Let's Encrypt for the domain below, then
-# forwards everything — including the /api/v1/ws WebSocket upgrade — to the
-# frontend container (nginx + static SPA + its own /api/ reverse proxy to
-# the backend). Nothing else in this Compose file is reachable from outside
-# the Docker network.
+# AIC Cloud's own edge proxy terminates HTTPS (its own certificate) and
+# forwards plain HTTP to this VPS's port 80 — so Caddy here does NOT manage
+# TLS, does NOT redirect HTTP to HTTPS, and listens on :80 only. Caddy is
+# still the only service in this Compose file that publishes a port on the
+# host; it forwards everything — including the /api/v1/ws WebSocket
+# upgrade — to the frontend container (nginx + static SPA + its own /api/
+# reverse proxy to the backend). Nothing else here is reachable from
+# outside the Docker network.
 #
-# Cloudflare note: if this domain is proxied through Cloudflare (orange
-# cloud), Cloudflare must have WebSockets enabled (on by default, but worth
-# checking under Network settings) and SSL/TLS mode set to "Full (strict)" —
-# not "Flexible" — since Caddy presents a real certificate here and
-# "Flexible" would otherwise redirect-loop or serve plain HTTP to Caddy
-# while telling the browser it's HTTPS.
+# `trusted_proxies` tells Caddy to read X-Forwarded-For/-Proto from AIC's
+# edge proxy (the actual upstream hop) rather than ignoring them, and to set
+# its own X-Forwarded-* headers from that trusted value when forwarding to
+# frontend/backend — this is what lets uvicorn's own --proxy-headers see
+# the real client IP instead of AIC's edge proxy's address. `private_ranges`
+# covers the Docker-internal hop between AIC's proxy and this container,
+# which is what actually connects to Caddy on this VPS.
+#
+# If this domain is ever proxied through Cloudflare on top of AIC's edge
+# (DNS-only is the current setup — see PRODUCTION.md), Cloudflare must be
+# set to DNS-only (grey cloud), not proxied — AIC's own edge is already the
+# TLS-terminating layer, and stacking a second proxied layer in front of it
+# would re-introduce the same "Flexible mode" SSL mismatch this file
+# previously warned about.
 
-aquaops.samyaksand.com {
-	reverse_proxy frontend:8080
+{
+	auto_https off
+}
+
+:80 {
+	reverse_proxy frontend:8080 {
+		trusted_proxies private_ranges
+	}
 }

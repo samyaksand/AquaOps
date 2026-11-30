@@ -28,11 +28,13 @@
 # All credentials/URLs come from an external env file passed with --env-file
 # (see infrastructure/docker/PRODUCTION.md) — nothing here is hardcoded.
 #
-# Caddy is the only service that publishes ports on the host (80/443) — see
-# Caddyfile. It terminates TLS and reverse-proxies everything, including the
-# /api/v1/ws WebSocket upgrade, to `frontend`, which in turn reverse-proxies
-# /api/ to `backend` (frontend/nginx.conf, unchanged from the existing dev
-# Compose/Kubernetes setup). Backend, frontend, and Redis are reachable only
+# Caddy is the only service that publishes a port on the host (80) — see
+# Caddyfile. AIC Cloud's own edge proxy terminates HTTPS and forwards plain
+# HTTP here, so Caddy does not manage TLS; it reverse-proxies everything,
+# including the /api/v1/ws WebSocket upgrade, to `frontend`, which in turn
+# reverse-proxies /api/ to `backend` (frontend/nginx.conf, unchanged from
+# the existing dev Compose/Kubernetes setup). Backend, frontend, and Redis
+# are reachable only
 # on the internal `aquaops` network — never published to the host.
 
 services:
@@ -122,13 +124,16 @@ services:
     image: caddy:2-alpine
     container_name: aquaops-caddy
     restart: unless-stopped
+    # Only :80 — AIC Cloud's own edge proxy terminates HTTPS and forwards
+    # plain HTTP here (see Caddyfile); there is no cert for Caddy to serve
+    # on :443 in this deployment.
     ports:
       - "80:80"
-      - "443:443"
+    # No caddy_data/caddy_config volumes: with auto_https off (see
+    # Caddyfile), Caddy never does ACME/TLS, so it has no certificate state
+    # to persist across restarts.
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
     depends_on:
       frontend:
         condition: service_healthy
@@ -143,11 +148,3 @@ services:
 networks:
   aquaops:
     name: aquaops-production
-
-volumes:
-  # Caddy's own state: the ACME account key and issued certificates. Not a
-  # backup target in the usual sense — Let's Encrypt reissues on request —
-  # but keeping it means a container recreate doesn't re-trigger an
-  # unnecessary new certificate request/rate-limit risk.
-  caddy_data:
-  caddy_config:
